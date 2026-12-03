@@ -1,7 +1,7 @@
 (function() {
   "use strict";
 
-  var APP_VERSION = "2.11.0";
+  var APP_VERSION = "2.11.1";
   var MAX_RESULTS = 100;
   var TILE_LIMIT = 8;     // 通话页常用磁贴默认最多显示几个，多了点“显示全部”  // 搜索时最多渲染的卡片数，避免输入一个字就渲染上千张
   var NO_UNIT = "未填单位";   // Excel 里单位空着的人
@@ -145,15 +145,8 @@
     tabs.forEach(function(t) { t.classList.toggle("active", +t.dataset.tab === idx); });
     $("#bottom-nav").dataset.page = idx;
     curPage = idx;
-    // 换页的滑动动画放完（.32 秒）再画新页面的内容：一边滑一边重画几千人的列表、统计图，手机会一顿一顿的（2.11.0）
-    sliding(true);
-    clearTimeout(enterTimer);
-    enterTimer = setTimeout(function() { sliding(false); onPageEnter(idx); }, 340);
+    onPageEnter(idx);
   }
-  var enterTimer = 0;
-
-  // 页面滑动的时候，底部玻璃导航只留普通模糊，先不做“弧面弯曲”（SVG 滤镜每一帧都要重算，最拖慢滑动）
-  function sliding(on) { document.body.classList.toggle("sliding", on); }
 
   function onPageEnter(idx) {
     if (idx === 0) {
@@ -173,59 +166,28 @@
   }
 
   // ── Swipe ──
-  // 左右拖动换页：页面跟着手指走（2.10.0 起）。松手时拖过四分之一屏，或者甩得够快，就换到下一页；否则弹回去。
-  // 竖着滚列表不受影响：#swipe-area 设了 touch-action: pan-y，竖着的交给系统，横着的才到这里。
+  // 左右滑动换页：手指松开以后才换，页面不跟着手指走（2.11.1 退回 2.10.0 以前的做法）。
+  // 跟手拖动要求手机每一帧都重画整页加玻璃导航，几千人的列表在手机上达不到 60 帧，反而觉得卡；
+  // 松手再换只放一段很短的动画，手机轻松跑满。
   function bindSwipe() {
     var area = $("#swipe-area");
-    var sx = 0, sy = 0, st = 0, mode = "", dx = 0, lastX = 0, lastT = 0, v = 0;
-    var pages = [], w = 0, raf = 0;
-    // 把三页摆到「当前页往右挪 dx 像素」的位置。手指一帧里可能动好几次，只在下一帧画一次；
-    // 宽度在开始拖的时候量一次，拖的过程中不再量（每次量都会逼浏览器重新排版）
-    function place() {
-      raf = 0;
-      pages.forEach(function(p, i) { p.style.transform = "translate3d(" + ((i - curPage) * w + dx) + "px,0,0)"; });
-    }
-    function clear() {
-      if (raf) { cancelAnimationFrame(raf); raf = 0; }
-      pages.forEach(function(p) { p.style.transform = ""; });
-    }
+    var sx = 0, sy = 0, swiping = false;
     area.addEventListener("touchstart", function(e) {
-      if (e.touches.length !== 1) { mode = ""; return; }
-      sx = lastX = e.touches[0].clientX; sy = e.touches[0].clientY; st = lastT = Date.now(); mode = "wait"; dx = 0; v = 0;
+      if (e.touches.length !== 1) return;
+      sx = e.touches[0].clientX; sy = e.touches[0].clientY; swiping = false;
     }, { passive: true });
     area.addEventListener("touchmove", function(e) {
-      if (!mode || e.touches.length !== 1) return;
-      var x = e.touches[0].clientX, y = e.touches[0].clientY;
-      if (mode === "wait") {
-        var ax = Math.abs(x - sx), ay = Math.abs(y - sy);
-        if (ax < 10 && ay < 10) return;
-        if (ax > ay * 1.2) {
-          mode = "drag"; sx = x; pages = Array.from($$(".page")); w = area.clientWidth;
-          area.classList.add("dragging"); sliding(true);
-        }
-        else { mode = ""; return; }   // 竖着滚的，不管
-      }
-      dx = x - sx;
-      // 第一页再往右、最后一页再往左：越拉越沉，不让拉出空白
-      if ((curPage === 0 && dx > 0) || (curPage === 2 && dx < 0)) dx = dx / 3;
-      var now = Date.now();
-      if (now > lastT) { v = (x - lastX) / (now - lastT); lastX = x; lastT = now; }
-      if (!raf) raf = requestAnimationFrame(place);
+      if (e.touches.length !== 1) return;
+      var dx = e.touches[0].clientX - sx;
+      var dy = e.touches[0].clientY - sy;
+      if (!swiping && Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy) * 1.5) swiping = true;
     }, { passive: true });
-    function end() {
-      if (mode !== "drag") { mode = ""; return; }
-      mode = "";
-      var w = area.clientWidth, to = curPage;
-      if ((dx < -w / 4 || (dx < -30 && v < -0.35)) && curPage < 2) to = curPage + 1;
-      else if ((dx > w / 4 || (dx > 30 && v > 0.35)) && curPage > 0) to = curPage - 1;
-      // 先恢复过渡，再去掉手指写的位置：页面从手指松开的地方顺势滑到位
-      area.classList.remove("dragging");
-      clear();
-      if (to !== curPage) goToPage(to);
-      else setTimeout(function() { if (!mode) sliding(false); }, 340);  // 弹回原页
-    }
-    area.addEventListener("touchend", end);
-    area.addEventListener("touchcancel", end);
+    area.addEventListener("touchend", function(e) {
+      if (!swiping) return;
+      var dx = e.changedTouches[0].clientX - sx;
+      if (dx < -50 && curPage < 2) goToPage(curPage + 1);
+      else if (dx > 50 && curPage > 0) goToPage(curPage - 1);
+    });
   }
 
   // ── Storage ──
