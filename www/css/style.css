@@ -67,18 +67,12 @@ html,body{height:100%;font-family:-apple-system,"PingFang SC","Hiragino Sans GB"
 /* 只有图标，不写字：选中的是蓝色（2.10.0 去掉了图标外面的蓝色发光，蓝色本身就够清楚） */
 .tab svg{width:26px;height:26px;fill:currentColor;}
 .tab.active{color:var(--pri);font-weight:600;}
-/* 左右换页的时候先不做弧面弯曲，只留普通模糊（见 app.js 的 sliding），滑起来才顺 */
-body.sliding .tab-bar{-webkit-backdrop-filter:blur(5px) saturate(170%);backdrop-filter:blur(5px) saturate(170%);}
 /* 弹出键盘时把导航藏起来，免得挡住内容 */
 body.kb-open .tab-bar{opacity:0;pointer-events:none;transform:translateX(-50%) translateY(20px);}
 
 /* Swipe area */
 #swipe-area{flex:1;position:relative;overflow:hidden;min-height:0;}
-.page{position:absolute;inset:0;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .32s var(--ease-drawer);pointer-events:none;will-change:transform;}
-/* 手指按住左右拖的时候：页面直接跟着手指（app.js 的 bindSwipe 写 transform），不要过渡 */
-#swipe-area.dragging .page{transition:none;}
-/* 竖着滚列表交给系统，横着拖交给 app.js 自己处理 */
-#swipe-area{touch-action:pan-y;}
+.page{position:absolute;inset:0;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .25s ease;pointer-events:none;will-change:transform;}
 /* 列表快滚到底部导航时渐渐淡掉，玻璃后面只透出柔和的影子，不再是一团扭曲的字 */
 .page::after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(96px + var(--safe-b));pointer-events:none;z-index:3;
   background:linear-gradient(to bottom,rgba(0,0,0,0),var(--bg-fade) 72%);}
