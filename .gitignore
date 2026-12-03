@@ -1,0 +1,31 @@
+node_modules/
+.DS_Store
+._*
+android/.gradle/
+android/build/
+android/app/build/
+android/capacitor-cordova-android-plugins/build/
+android/.idea/
+*.iml
+
+# 签名文件绝不能进仓库
+*.keystore
+*.jks
+*.p12
+keystore.properties
+
+# 电脑网页版的成品（里面有全体手机号，不进仓库）
+dist/
+
+# 名单（真实的姓名和号码）绝不能进仓库：只放在自己电脑上，用 Excel 导入
+www/data/contacts.js
+www/data/landlines.js
+*.xlsx
+!docs/通讯录导入模板.xlsx
+!docs/示例通讯录.xlsx
+
+# npx cap sync android 从 www 复制过去的副本，打包时会重新生成
+android/app/src/main/assets/public/
+
+# 本机的 Android SDK 路径
+local.properties

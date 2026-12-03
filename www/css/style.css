@@ -1,0 +1,571 @@
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+/* 「分组卡片」风格：浅灰底 + 白色圆角卡片，全屏只用一种蓝（选中、收藏星、按钮），其余都是灰阶 */
+:root{
+  --pri:#1f6feb;--pri-lt:#e8f0fe;--bg:#f2f3f6;--card:#fff;
+  /* 灰字两档：--txt2 单位、时间、小标题；--txt3 号码等次要正文。2.10.0 各加深一档，户外、年纪大的同事也看得清（对比度都过 4.5） */
+  --txt:#111;--txt2:#6e6e73;--txt3:#48484d;--bdr:#efeff1;--fill:#f1f2f4;
+  --red:#e5484d;
+  /* 手指按住时的底色：--press 一按下就变，--press2 是长按快到时更深一点 */
+  --press:#ebecef;--press2:#dcdde2;
+  /* 列表快滚到底部导航时淡出用的底色（和 --bg 一样，只是半透明） */
+  --bg-fade:rgba(242,243,246,.82);
+  /* 动画曲线：--ease-out 一出手就快、最后轻轻停；--ease-drawer 是手机系统抽屉的节奏，滑进来的页面、底部菜单都用它 */
+  --ease-out:cubic-bezier(.23,1,.32,1);--ease-drawer:cubic-bezier(.32,.72,0,1);
+  --fs:1;  /* 字体大小倍数，设置页「字体大小」改它 */
+  --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);
+}
+html,body{height:100%;font-family:-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--txt);overflow:hidden;user-select:none;-webkit-user-select:none;}
+#app{display:flex;flex-direction:column;height:100%;max-width:480px;margin:0 auto;position:relative;}
+/* 统一的线条图标 */
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;}
+
+/* Header */
+#header{padding:56px 16px 0 22px;flex-shrink:0;z-index:10;display:flex;align-items:center;justify-content:space-between;}
+/* 右上角的设置按钮 */
+.hd-btn{width:40px;height:40px;border-radius:50%;border:none;background:#fff;color:var(--txt3);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.05);transition:transform .15s var(--ease-out);}
+.hd-btn .ic{width:21px;height:21px;}
+.hd-btn:active{transform:scale(.94);}
+#header h1{font-size:calc(32px * var(--fs));font-weight:700;}
+
+/* 底部导航：悬浮的圆角胶囊，“液态玻璃”效果
+   玻璃本身只带一点点白，后面的内容轻微模糊后透出来；
+   再用 index.html 里的 SVG 滤镜（#glass-distort）让透过来的东西微微弯曲，像弧面玻璃。
+   不支持 SVG 滤镜的手机会忽略第二行 backdrop-filter，退回第一行的普通模糊 */
+.tab-bar{
+  position:absolute;left:50%;bottom:calc(16px + var(--safe-b));transform:translateX(-50%);
+  width:calc(100% - 48px);max-width:400px;z-index:50;
+  display:flex;padding:5px;border-radius:32px;
+  background:rgba(255,255,255,.1);
+  border:1px solid rgba(255,255,255,.5);
+  -webkit-backdrop-filter:blur(5px) saturate(170%);backdrop-filter:blur(5px) saturate(170%);
+  -webkit-backdrop-filter:url(#glass-distort) blur(2px) saturate(170%);backdrop-filter:url(#glass-distort) blur(2px) saturate(170%);
+  box-shadow:0 10px 26px rgba(20,40,80,.14),
+    inset 1px 1px 0 rgba(255,255,255,.95),inset -1px -1px 0 rgba(255,255,255,.4),inset 0 0 10px rgba(255,255,255,.12);
+  transition:opacity .2s,transform .2s;
+}
+/* 上沿一道淡淡的反光 */
+.tab-bar::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.25) 0%,rgba(255,255,255,0) 38%);
+}
+/* 选中项下面那块会滑动的“玻璃滑块”，位置由 app.js 设置的 data-page 决定 */
+.tab-bar::after{
+  content:"";position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 10px) / 3);
+  border-radius:26px;pointer-events:none;
+  background:rgba(255,255,255,.4);
+  -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);
+  box-shadow:inset 1px 1px 0 #fff,inset -1px -1px 0 rgba(255,255,255,.5),0 3px 10px rgba(31,111,235,.14);
+  transition:transform .3s var(--ease-out);
+}
+.tab-bar[data-page="1"]::after{transform:translateX(100%);}
+.tab-bar[data-page="2"]::after{transform:translateX(200%);}
+.tab{
+  flex:1;position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:2px;
+  background:none;border:none;border-radius:26px;padding:12px 0;
+  color:#3d4756;cursor:pointer;transition:color .2s;
+}
+/* 只有图标，不写字：选中的是蓝色（2.10.0 去掉了图标外面的蓝色发光，蓝色本身就够清楚） */
+.tab svg{width:26px;height:26px;fill:currentColor;}
+.tab.active{color:var(--pri);font-weight:600;}
+/* 左右换页的时候先不做弧面弯曲，只留普通模糊（见 app.js 的 sliding），滑起来才顺 */
+body.sliding .tab-bar{-webkit-backdrop-filter:blur(5px) saturate(170%);backdrop-filter:blur(5px) saturate(170%);}
+/* 弹出键盘时把导航藏起来，免得挡住内容 */
+body.kb-open .tab-bar{opacity:0;pointer-events:none;transform:translateX(-50%) translateY(20px);}
+
+/* Swipe area */
+#swipe-area{flex:1;position:relative;overflow:hidden;min-height:0;}
+.page{position:absolute;inset:0;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .32s var(--ease-drawer);pointer-events:none;will-change:transform;}
+/* 手指按住左右拖的时候：页面直接跟着手指（app.js 的 bindSwipe 写 transform），不要过渡 */
+#swipe-area.dragging .page{transition:none;}
+/* 竖着滚列表交给系统，横着拖交给 app.js 自己处理 */
+#swipe-area{touch-action:pan-y;}
+/* 列表快滚到底部导航时渐渐淡掉，玻璃后面只透出柔和的影子，不再是一团扭曲的字 */
+.page::after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(96px + var(--safe-b));pointer-events:none;z-index:3;
+  background:linear-gradient(to bottom,rgba(0,0,0,0),var(--bg-fade) 72%);}
+body.kb-open .page::after{display:none;}
+.page.active{transform:translateX(0);pointer-events:auto;}
+.page.left{transform:translateX(-100%);pointer-events:none;}
+
+/* Search bars */
+.search-bar{display:flex;align-items:center;gap:8px;background:#fff;margin:12px 16px 4px;padding:0 6px 0 12px;box-shadow:0 1px 2px rgba(0,0,0,.04);border-radius:12px;color:var(--txt2);flex-shrink:0;}
+.search-bar input{flex:1;min-width:0;border:none;outline:none;font-size:calc(16px * var(--fs));padding:10px 0;background:transparent;color:var(--txt);}
+.search-bar input::placeholder{color:var(--txt2);}
+.s-clear{background:#c7c7cc;border:none;width:20px;height:20px;border-radius:50%;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.s-clear .ic{width:12px;height:12px;stroke-width:2.6;}
+
+/* Scroll lists */
+.scroll-list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 0 110px;min-height:0;}
+/* 小节标题：卡片上方的灰色小字 */
+.sec-title{font-size:calc(13px * var(--fs));font-weight:500;color:var(--txt2);padding:18px 32px 8px;}
+/* 白色圆角卡片：一组联系人放在一张卡片里 */
+.card-group{background:var(--card);margin:0 16px;border-radius:18px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.03);}
+.card-group:empty{display:none;}
+#contacts-list{margin-top:14px;}
+
+/* Group header：联系人页卡片里的一行，点一下展开/收起 */
+.group-header{
+  font-size:calc(16px * var(--fs));font-weight:500;color:var(--txt);padding:15px 18px;position:relative;
+  display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;row-gap:4px;cursor:pointer;
+}
+.group-header::after{content:"";position:absolute;left:18px;right:0;bottom:0;height:1px;background:var(--bdr);}
+.group-arrow{color:var(--pri);}
+.group-header:active{opacity:.6;}
+.group-arrow{display:flex;transition:transform .2s;}
+.group-arrow .ic{width:14px;height:14px;stroke-width:2.2;}
+.group-arrow.open{transform:rotate(90deg);}
+.group-name{flex:1 0 auto;white-space:nowrap;}
+/* 单位名永远一行；字大了放不下时，右边的通话次数自动挪到第二行（靠右），不再把单位名挤成竖排 */
+.group-meta{font-size:calc(12px * var(--fs));font-weight:400;color:var(--txt2);display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;column-gap:8px;margin-left:auto;}
+.group-calls,.group-count{white-space:nowrap;}
+.group-body{display:none;}
+.group-body.open{display:block;background:#fafbfc;}
+
+/* 一行一个联系人，中间用细线分隔（从名字下方开始） */
+.contact-card{padding:13px 18px;display:flex;align-items:center;gap:12px;position:relative;transition:background .2s;}
+/* 手指按下：立刻变灰（app.js 加 .pressing）；按住不放会慢慢再深一点（.holding），提示长按菜单快出来了 */
+.pressing{background:var(--press)!important;transition:background .08s,transform .15s var(--ease-out)!important;}
+.pressing.holding{background:var(--press2)!important;transition:background .45s linear,transform .15s var(--ease-out)!important;}
+.contact-card::after{content:"";position:absolute;left:18px;right:0;bottom:0;height:1px;background:var(--bdr);}
+/* 头像：浅灰圆底，只显示姓 */
+.card-tap-zone{display:flex;align-items:center;gap:12px;flex:1;min-width:0;cursor:pointer;}
+.contact-info{flex:1;min-width:0;padding-right:56px;}
+.contact-name{display:flex;align-items:baseline;gap:12px;min-width:0;}
+.name-text{font-size:calc(17px * var(--fs));font-weight:500;flex-shrink:0;}
+.contact-name .highlight{color:var(--pri);}
+/* 公司：名字后面的灰字 */
+.contact-company{font-size:calc(13px * var(--fs));color:var(--txt2);letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.contact-phone{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:14px;font-size:calc(14px * var(--fs));color:var(--txt3);margin-top:4px;font-variant-numeric:tabular-nums;letter-spacing:.3px;}
+.contact-phone .highlight{color:var(--pri);}
+/* 通话次数：灰字，只有未接用红字 */
+.call-detail,.group-calls{font-size:calc(13px * var(--fs));color:var(--txt2);letter-spacing:0;}
+.call-detail .mis,.group-calls .mis{color:var(--red);}
+/* 最近一次通话时间：右上角 */
+.card-time{position:absolute;top:14px;right:18px;font-size:calc(13px * var(--fs));color:var(--txt2);pointer-events:none;}
+
+/* 收藏星：灰色空心，收藏后变成实心蓝 */
+.contact-actions{position:absolute;right:8px;bottom:4px;z-index:5;display:flex;}
+.contact-card:not(:has(.card-time)) .contact-actions{bottom:auto;top:50%;transform:translateY(-50%);}
+.card-group>.contact-card:last-child::after{display:none;}
+.act-btn{
+  width:40px;height:40px;border:none;background:none;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  transition:transform .15s var(--ease-out);touch-action:manipulation;-webkit-user-select:none;user-select:none;
+}
+.act-btn:active{transform:scale(.9);}
+.btn-fav{color:#aeaeb2;}
+/* 刚收藏上：星星轻轻放大一下再回来 */
+.btn-fav.pop .ic{animation:fav-pop .32s var(--ease-out);}
+@keyframes fav-pop{40%{transform:scale(1.18);}}
+.btn-fav.active{color:var(--pri);}
+.btn-fav.active .ic{fill:currentColor;}
+
+/* Empty */
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;color:var(--txt2);}
+.empty-icon{margin-bottom:14px;color:#c7c7cc;}
+.empty-icon .ic{width:44px;height:44px;stroke-width:1.4;}
+.empty-state p{font-size:calc(16px * var(--fs));margin-bottom:4px;}
+.empty-state .sub{font-size:calc(13px * var(--fs));opacity:.7;}
+.list-note{text-align:center;font-size:calc(13px * var(--fs));color:var(--txt2);padding:12px 0;}
+
+/* Toast */
+#toast{position:fixed;bottom:120px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;padding:10px 24px;border-radius:24px;font-size:calc(14px * var(--fs));z-index:1000;transition:opacity .3s;pointer-events:none;}
+#toast.hidden{opacity:0;}
+.hidden{display:none!important;}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-thumb{background:var(--bdr);border-radius:3px;}
+
+/* ── Floating Action Button ── */
+.fab-btn {
+  position: absolute; right: 20px; bottom: calc(100px + var(--safe-b)); z-index: 40;
+  width: 56px; height: 56px; border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--pri); color: #fff; border: none; cursor: pointer;
+  box-shadow: 0 4px 12px rgba(31,111,235,.3);
+  transition: opacity .2s, transform .15s var(--ease-out);
+}
+.fab-btn .ic { width: 26px; height: 26px; stroke-width: 2.2; }
+.fab-btn:active { opacity: .9; transform: scale(.96); }
+body.kb-open .fab-btn { opacity: 0; pointer-events: none; }
+
+/* ── Dialog ── */
+.dialog-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 2000;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none; transition: opacity .16s;
+}
+.dialog-overlay.show { opacity: 1; pointer-events: auto; transition-duration: .22s; }
+/* 对话框：出来时从稍小一点放大到位，关的时候更快（app.js 的 closeOverlay 先放完动画再删掉） */
+.dialog-box {
+  background: #fff; border-radius: 18px; padding: 24px; width: 85%; max-width: 340px;
+  box-shadow: 0 8px 30px rgba(0,0,0,.2);
+  transform: translateY(8px) scale(.97); transition: transform .16s var(--ease-out);
+}
+.dialog-overlay.show .dialog-box { transform: none; transition-duration: .26s; }
+
+/* ── 长按菜单：从底部升起的操作单（2.10.0 起，原来是屏幕中间的弹窗） ── */
+.action-sheet { align-items: flex-end; }
+.action-sheet .dialog-box {
+  width: 100%; max-width: 480px; border-radius: 22px 22px 0 0; padding: 8px 0 calc(8px + var(--safe-b));
+  transform: translateY(100%); transition: transform .22s var(--ease-drawer);
+  max-height: 88%; overflow-y: auto; touch-action: pan-y;
+}
+.action-sheet.show .dialog-box { transform: translateY(0); transition-duration: .3s; }
+/* 手指往下拖操作单时，跟着手指走（app.js 写 transform） */
+.action-sheet .dialog-box.dragging { transition: none; }
+.sheet-grab { width: 36px; height: 5px; border-radius: 3px; background: #d1d1d6; margin: 2px auto 12px; }
+.sheet-hd2 { padding: 0 24px 8px; }
+.sheet-hd2 h3 { font-size: calc(19px * var(--fs)); margin: 0; }
+.sheet-hd2 p { font-size: calc(14px * var(--fs)); color: var(--txt2); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.sheet-item {
+  display: flex; align-items: center; gap: 18px; width: 100%; padding: 15px 24px; border: none; background: none;
+  font-family: inherit; font-size: calc(17px * var(--fs)); color: var(--txt); text-align: left; cursor: pointer; position: relative;
+  transition: background .2s;
+}
+.sheet-item::before { content: ""; position: absolute; left: 64px; right: 0; top: 0; height: 1px; background: var(--bdr); }
+.sheet-item .ic { width: 22px; height: 22px; color: var(--txt3); }
+.sheet-item:active { background: var(--press); transition-duration: .05s; }
+.sheet-item.danger, .sheet-item.danger .ic { color: var(--red); }
+.sheet-cancel { justify-content: center; border-top: 8px solid var(--bg); color: var(--txt3); margin-top: 4px; }
+.sheet-cancel::before { display: none; }
+.dialog-box h3 { font-size: calc(18px * var(--fs)); margin-bottom: 16px; color: var(--txt); }
+.dialog-box input {
+  width: 100%; border: 1px solid #e3e4e8; border-radius: 10px; padding: 12px 14px;
+  font-size: calc(16px * var(--fs)); margin-bottom: 12px; outline: none; color: var(--txt);
+}
+.dialog-box input:focus { border-color: var(--pri); }
+.dialog-btns { display: flex; gap: 10px; margin-top: 8px; }
+.dialog-btn {
+  flex: 1; padding: 11px 0; border: none; border-radius: 10px; font-size: calc(15px * var(--fs));
+  font-weight: 600; cursor: pointer;
+}
+.dialog-cancel { background: var(--fill); color: var(--txt3); }
+.dialog-ok { background: var(--pri); color: #fff; }
+
+.dialog-box select {
+  width: 100%; border: 1px solid #e3e4e8; border-radius: 10px; padding: 12px 14px;
+  font-size: calc(16px * var(--fs)); margin-bottom: 12px; outline: none; color: var(--txt);
+  background: #fff; appearance: auto;
+}
+.dialog-box select:focus { border-color: var(--pri); }
+
+/* ── Context Menu Items ── */
+.ctx-item {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; padding: 13px 0; border: none; border-radius: 12px;
+  font-size: calc(16px * var(--fs)); cursor: pointer; background: var(--fill); color: var(--txt);
+  margin-bottom: 8px; font-weight: 500;
+}
+.ctx-item:active { background: #e5e6ea; }
+.ctx-danger { color: var(--red); }
+/* 复制号码 / 姓名+号码 并排一行；字调得很大放不下时自动变成上下两行 */
+.ctx-row { display: flex; flex-wrap: wrap; column-gap: 8px; }
+.ctx-row .ctx-item { flex: 1 1 0; width: auto; min-width: max-content; white-space: nowrap; font-size: calc(15px * var(--fs)); gap: 6px; }
+.ctx-row .ctx-item .ic { width: 18px; height: 18px; }
+
+/* 修改联系人：输入框上面的小标题 */
+.field-label { display: flex; justify-content: space-between; font-size: calc(13px * var(--fs)); color: var(--txt2); margin: 0 2px 6px; }
+.field-label span { color: var(--txt2); }
+.ctx-cancel-btn { background: none; color: var(--txt3); margin-top: 4px; }
+
+/* ── 常用磁贴（通话页顶部）：两列，点一下直接拨号 ── */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 16px;}
+.tile.card-tap-zone{display:block;}
+.tile{position:relative;background:var(--card);border-radius:18px;padding:14px 48px 14px 16px;min-height:68px;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.03);transition:transform .15s var(--ease-out);}
+.tile:active{transform:scale(.97);}
+.tile-name{font-size:calc(17px * var(--fs));font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tile-sub{font-size:calc(12px * var(--fs));color:var(--txt2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tile-call{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;background:var(--pri-lt);color:var(--pri);display:flex;align-items:center;justify-content:center;}
+.tile-call .ic{width:15px;height:15px;stroke-width:2;}
+.tiles-empty{grid-column:1/-1;background:var(--card);border-radius:18px;padding:16px 18px;font-size:calc(14px * var(--fs));color:var(--txt2);line-height:1.6;}
+.tiles-empty .ic{width:15px;height:15px;vertical-align:-2px;color:var(--pri);}
+.tiles-more{grid-column:1/-1;background:none;border:none;color:var(--pri);font-size:calc(14px * var(--fs));padding:4px 0;cursor:pointer;}
+
+/* ── 统计页 ── */
+.seg{display:flex;margin:14px 16px 0;background:#e6e8ec;border-radius:10px;padding:2px;}
+.seg button{flex:1;border:none;background:none;padding:7px 0;font-size:calc(14px * var(--fs));color:var(--txt3);border-radius:8px;cursor:pointer;}
+.seg button.on{background:#fff;color:var(--txt);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08);}
+.stat-hero{margin-top:14px;padding:20px 20px 16px;}
+.hero-num{font-size:calc(44px * var(--fs));font-weight:700;letter-spacing:-1px;font-variant-numeric:tabular-nums;line-height:1;}
+.hero-num small{font-size:calc(15px * var(--fs));font-weight:500;color:var(--txt3);margin-left:6px;letter-spacing:0;}
+.hero-sub{font-size:calc(13px * var(--fs));color:var(--txt2);margin-top:8px;}
+.hero-row{display:flex;margin-top:16px;padding-top:14px;border-top:1px solid var(--bdr);}
+.hero-row>div{flex:1;display:flex;flex-direction:column;gap:2px;}
+.hero-row b{font-size:calc(20px * var(--fs));font-weight:600;font-variant-numeric:tabular-nums;}
+.hero-row span{font-size:calc(12px * var(--fs));color:var(--txt2);}
+.hero-row .mis b{color:var(--red);}
+.chart{padding:18px 14px 10px;}
+.bars{display:flex;align-items:flex-end;gap:8px;height:140px;}
+.chart.dense .bars{gap:2px;}
+.bar-col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-width:0;}
+.bar{width:100%;max-width:28px;background:var(--pri);border-radius:6px 6px 3px 3px;position:relative;}
+.chart.dense .bar{border-radius:2px;}
+.bar.zero{background:#e6e8ec;}
+.bar span{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-size:calc(11px * var(--fs));color:var(--txt3);font-variant-numeric:tabular-nums;}
+.bar-col i{font-style:normal;font-size:calc(11px * var(--fs));color:var(--txt2);margin-top:6px;height:1.3em;white-space:nowrap;}
+.rank-row.card-tap-zone{display:flex;}
+.rank-row{display:flex;align-items:center;gap:12px;padding:12px 18px;position:relative;}
+.rank-row::after{content:"";position:absolute;left:18px;right:0;bottom:0;height:1px;background:var(--bdr);}
+.rank-row:last-child::after{display:none;}
+.rank-no{width:18px;font-size:calc(15px * var(--fs));font-weight:600;color:var(--txt2);font-variant-numeric:tabular-nums;text-align:center;}
+.rank-row:nth-child(-n+3) .rank-no{color:var(--pri);}
+.rank-info{flex:1;min-width:0;}
+.rank-name{font-size:calc(15px * var(--fs));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.rank-name small{font-size:calc(12px * var(--fs));color:var(--txt2);margin-left:10px;}
+.rank-bar{height:4px;background:#eef0f3;border-radius:2px;margin-top:7px;overflow:hidden;}
+.rank-bar i{display:block;height:100%;background:var(--pri);border-radius:2px;opacity:.85;}
+.rank-n{font-size:calc(14px * var(--fs));font-weight:500;color:var(--txt3);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.stats-note{text-align:center;font-size:calc(12px * var(--fs));color:var(--txt2);padding:16px 24px 4px;line-height:1.7;}
+.stats-note a{color:var(--pri);cursor:pointer;}
+.seg button{white-space:nowrap;}
+.rank-r{min-width:70px;display:flex;flex-direction:column;align-items:flex-end;gap:2px;}
+.rank-r small{font-size:calc(11px * var(--fs));color:var(--txt2);font-variant-numeric:tabular-nums;white-space:nowrap;}
+/* 小纪录：两列小卡片 */
+.rec-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 16px 0;}
+.rec{background:var(--card);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:3px;min-width:0;box-shadow:0 1px 2px rgba(0,0,0,.03);}
+.rec span{font-size:calc(12px * var(--fs));color:var(--txt2);}
+.rec b{font-size:calc(18px * var(--fs));font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.rec small{font-size:calc(12px * var(--fs));color:var(--txt3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+/* ── 统计页 2.8.0 新加的几块 ──
+   深浅几档的蓝都用半透明的主色（rgba），浅色、深色模式下都合适，不用另写深色样式 */
+.cmp{font-size:calc(13px * var(--fs));color:var(--txt3);margin-top:8px;}
+.cmp b{color:var(--txt);font-weight:600;}
+.say{font-size:calc(13px * var(--fs));color:var(--txt3);line-height:1.65;margin-top:12px;padding-top:10px;border-top:1px solid var(--bdr);}
+.say b{color:var(--txt);font-weight:600;}
+.say small{display:block;font-size:calc(11px * var(--fs));color:var(--txt2);margin-top:2px;}
+.bar.dim{background:rgba(31,111,235,.28);}
+.chart.flat{padding:22px 0 0;margin:0;box-shadow:none;background:none;}
+.chart.flat .bars,.chart.mini .bars{height:80px;}
+.chart.mini{padding-top:28px;}
+/* 通话日历：最近 24 周，每列一周、每行星期几 */
+.cal{padding:14px 14px 14px;}
+.cal-grid{display:grid;grid-template-columns:calc(14px * var(--fs)) repeat(24,1fr);grid-template-rows:auto repeat(7,auto);grid-auto-flow:column;gap:2px;}
+.cal-grid i{display:block;height:0;padding-bottom:100%;border-radius:2px;background:var(--fill);}
+.cal-grid i.l1,.cal-leg i.l1,.wk td.l1{background:rgba(31,111,235,.18);}
+.cal-grid i.l2,.cal-leg i.l2,.wk td.l2{background:rgba(31,111,235,.4);}
+.cal-grid i.l3,.cal-leg i.l3,.wk td.l3{background:rgba(31,111,235,.68);}
+.cal-grid i.l4,.cal-leg i.l4,.wk td.l4{background:var(--pri);}
+.cal-grid i.fut{background:none;}
+.cal-grid b{font-weight:400;font-size:calc(10px * var(--fs));color:var(--txt2);white-space:nowrap;overflow:visible;width:0;line-height:1.6;}
+.cal-grid span{font-size:calc(9px * var(--fs));color:var(--txt2);display:flex;align-items:center;}
+.cal-leg{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-size:calc(11px * var(--fs));color:var(--txt2);}
+.cal-leg div{display:flex;gap:2px;align-items:center;white-space:nowrap;}
+.cal-leg i{width:10px;height:10px;border-radius:2px;background:var(--fill);}
+/* 一周忙闲表 */
+.wk{padding:12px 12px 14px;}
+.wk table{width:100%;border-collapse:separate;border-spacing:3px;table-layout:fixed;}
+.wk th{font-size:calc(11px * var(--fs));color:var(--txt2);font-weight:400;padding-bottom:2px;}
+.wk th.r{text-align:left;width:calc(32px * var(--fs));}
+.wk td{height:calc(30px * var(--fs));border-radius:6px;text-align:center;font-size:calc(12px * var(--fs));font-variant-numeric:tabular-nums;color:var(--pri);background:var(--fill);}
+.wk td.l3,.wk td.l4{color:#fff;font-weight:600;}
+.wk .say{margin:10px 4px 0;}
+/* 电话都多长 */
+.len{padding:16px 18px 14px;}
+.len-bar{display:flex;height:14px;border-radius:7px;overflow:hidden;gap:2px;}
+.len-list{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;}
+.len-list div{display:flex;align-items:center;gap:7px;font-size:calc(13px * var(--fs));color:var(--txt3);white-space:nowrap;}
+.len-list i{width:9px;height:9px;border-radius:3px;flex-shrink:0;}
+.len-list b{margin-left:auto;color:var(--txt);font-weight:600;font-variant-numeric:tabular-nums;}
+.len i.c0{background:var(--bdr);}.len i.c1{background:rgba(31,111,235,.4);}.len i.c2{background:rgba(31,111,235,.7);}.len i.c3{background:var(--pri);}
+.len-bar i{display:block;height:100%;}
+/* 下班后的电话 */
+.after{padding:16px 18px 14px;}
+.after-top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;}
+.after-top b{font-size:calc(26px * var(--fs));font-weight:700;font-variant-numeric:tabular-nums;}
+.after-top span{font-size:calc(13px * var(--fs));color:var(--txt3);}
+/* 谁找我、我找谁 */
+.who,.who.card-tap-zone,.miss-i.card-tap-zone{display:block;}
+.who{padding:12px 18px;position:relative;}
+.who::after,.miss::after,.unit::after{content:"";position:absolute;left:18px;right:0;bottom:0;height:1px;background:var(--bdr);}
+.who:last-child::after,.miss:last-child::after,.unit:last-child::after{display:none;}
+.who-top{display:flex;align-items:baseline;gap:8px;min-width:0;}
+.who-top .nm{font-size:calc(15px * var(--fs));white-space:nowrap;}
+.who-top small{font-size:calc(12px * var(--fs));color:var(--txt2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.who-top .lab{margin-left:auto;font-size:calc(12px * var(--fs));color:var(--txt3);white-space:nowrap;}
+.who-bar{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:calc(12px * var(--fs));color:var(--txt2);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.who-bar .track{flex:1;display:flex;height:8px;border-radius:4px;overflow:hidden;gap:2px;}
+.who-bar .o{background:var(--pri);}
+.who-bar .in{background:var(--txt2);opacity:.45;}
+.who-bar span{min-width:calc(44px * var(--fs));}
+.who-bar span:last-child{text-align:right;}
+.who-leg{display:flex;justify-content:space-between;font-size:calc(11px * var(--fs));color:var(--txt2);padding:6px 32px 0;}
+/* 好久没联系 */
+.miss{display:flex;align-items:center;gap:10px;padding:12px 14px 12px 18px;position:relative;}
+.miss-i{flex:1;min-width:0;}
+.miss .nm{font-size:calc(15px * var(--fs));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.miss .nm small{font-size:calc(12px * var(--fs));color:var(--txt2);margin-left:8px;}
+.miss .d{font-size:calc(12px * var(--fs));color:var(--txt2);margin-top:3px;}
+.miss .ago{font-size:calc(13px * var(--fs));color:var(--txt3);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.callbtn{width:34px;height:34px;border-radius:50%;border:none;background:var(--pri-lt);color:var(--pri);display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;}
+.callbtn .ic{width:17px;height:17px;}
+/* 新联系的同事 */
+.new-p{padding:14px 18px 16px;}
+.new-p .h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;}
+.new-p .h b{font-size:calc(22px * var(--fs));font-weight:700;}
+.new-p .h span{font-size:calc(13px * var(--fs));color:var(--txt2);}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+.chip,.chip.card-tap-zone{display:inline-block;flex:none;}
+.chip{background:var(--fill);border-radius:8px;padding:4px 10px;font-size:calc(13px * var(--fs));cursor:pointer;}
+.chip small{color:var(--txt2);font-size:calc(11px * var(--fs));margin-left:4px;}
+.chip.more{background:none;color:var(--txt2);cursor:default;}
+/* 点亮通讯录 */
+.lit{padding:18px 20px 16px;}
+.lit-num{font-size:calc(40px * var(--fs));font-weight:700;letter-spacing:-1px;line-height:1;font-variant-numeric:tabular-nums;}
+.lit-num small{font-size:calc(15px * var(--fs));font-weight:500;color:var(--txt3);margin-left:6px;letter-spacing:0;}
+.lit-sub{font-size:calc(13px * var(--fs));color:var(--txt2);margin-top:8px;line-height:1.5;}
+.lit-sub b{color:var(--txt);}
+.lit-sub.small{font-size:calc(11px * var(--fs));}
+.dots{display:grid;grid-template-columns:repeat(50,1fr);gap:2px;margin-top:14px;}
+.dots i{display:block;height:0;padding-bottom:100%;border-radius:50%;background:var(--bdr);}
+.dots i.on{background:var(--pri);}
+.unit{padding:11px 18px 12px;position:relative;}
+.unit .t{display:flex;justify-content:space-between;gap:10px;font-size:calc(14px * var(--fs));}
+.unit .t span{color:var(--txt3);font-variant-numeric:tabular-nums;font-size:calc(13px * var(--fs));white-space:nowrap;}
+.unit .t span b{color:var(--txt);font-weight:600;}
+/* 年度回顾 */
+.year{padding:18px 20px;}
+.y-cap{font-size:calc(13px * var(--fs));color:var(--txt2);}
+.y-big{font-size:calc(22px * var(--fs));font-weight:700;margin-top:8px;line-height:1.5;}
+.y-lines{font-size:calc(13px * var(--fs));color:var(--txt3);margin-top:10px;line-height:1.7;}
+/* 个人小档案（统计页里点名字） */
+.pf-back{display:flex;align-items:center;gap:2px;border:none;background:none;color:var(--pri);font-family:inherit;font-size:calc(16px * var(--fs));padding:52px 16px 4px 10px;cursor:pointer;align-self:flex-start;}
+.pf{padding:4px 22px 0;}
+.pf h2{font-size:calc(28px * var(--fs));font-weight:700;}
+.pf .u{font-size:calc(14px * var(--fs));color:var(--txt2);margin-top:2px;}
+.pf .ph{font-size:calc(17px * var(--fs));margin-top:6px;font-variant-numeric:tabular-nums;letter-spacing:.3px;}
+.pf-big{display:flex;padding:16px 20px;margin-top:16px;}
+.pf-big>div{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0;}
+.pf-big b{font-size:calc(24px * var(--fs));font-weight:700;font-variant-numeric:tabular-nums;}
+.pf-big span{font-size:calc(12px * var(--fs));color:var(--txt2);}
+.kv{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 18px;position:relative;font-size:calc(14px * var(--fs));}
+.kv::after{content:"";position:absolute;left:18px;right:0;bottom:0;height:1px;background:var(--bdr);}
+.kv:last-child::after{display:none;}
+.kv span{color:var(--txt3);white-space:nowrap;}
+.kv b{font-weight:500;text-align:right;}
+.kv b small{display:block;font-size:calc(12px * var(--fs));color:var(--txt2);font-weight:400;}
+.pf-call{display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% - 32px);margin:16px 16px 0;border:none;background:var(--pri);color:#fff;border-radius:14px;padding:13px;font-family:inherit;font-size:calc(16px * var(--fs));font-weight:600;cursor:pointer;}
+.pf-call{transition:transform .15s var(--ease-out);}
+.pf-call:active{opacity:.9;transform:scale(.97);}
+
+/* ── 设置页：从右边滑进来 ── */
+/* 进来 0.3 秒，出去 0.22 秒（点「返回」的人想马上回去），手机系统抽屉的节奏 */
+.sheet{position:fixed;inset:0;z-index:1500;background:var(--bg);display:flex;flex-direction:column;transform:translateX(100%);transition:transform .22s var(--ease-drawer);max-width:480px;margin:0 auto;}
+.sheet.show{transform:translateX(0);transition-duration:.3s;}
+.sheet-hd{display:flex;align-items:center;justify-content:space-between;padding:56px 16px 0 22px;}
+.sheet-hd h2{font-size:calc(32px * var(--fs));font-weight:700;}
+.sheet-done{border:none;background:none;color:var(--pri);font-size:calc(17px * var(--fs));font-weight:600;padding:8px 6px;cursor:pointer;}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;font-size:calc(16px * var(--fs));position:relative;width:100%;}
+.set-row::after{content:"";position:absolute;left:18px;right:0;bottom:0;height:1px;background:var(--bdr);}
+.set-row:last-child::after{display:none;}
+.set-val{color:var(--txt2);font-variant-numeric:tabular-nums;}
+.set-btn{border:none;background:none;color:var(--pri);justify-content:center;cursor:pointer;font-family:inherit;}
+.set-gap{margin-top:14px;}
+.switch{position:relative;width:50px;height:30px;flex-shrink:0;}
+.switch input{opacity:0;width:0;height:0;position:absolute;}
+.switch i{position:absolute;inset:0;background:#e3e4e8;border-radius:15px;transition:background .2s;}
+.switch i::after{content:"";position:absolute;left:2px;top:2px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.18);transition:transform .2s;}
+.switch input:checked+i{background:var(--pri);}
+.switch input:checked+i::after{transform:translateX(20px);}
+.contact-phone>span:first-child{white-space:nowrap;flex-shrink:0;}
+/* 设置页的字体大小滑动条：两头的 A 固定大小，不随字号变；下面七个小点是七档的位置 */
+.fs-slider{display:flex;align-items:center;gap:14px;padding:4px 18px 18px;}
+.fs-a{font-size:14px;color:var(--txt3);width:18px;text-align:center;}
+.fs-a-big{font-size:24px;}
+.fs-track{flex:1;position:relative;height:30px;}
+.fs-ticks{position:absolute;left:13px;right:13px;top:50%;transform:translateY(-50%);display:flex;justify-content:space-between;pointer-events:none;}
+.fs-ticks i{width:2px;height:10px;border-radius:1px;background:#c7c7cc;}
+.fs-track input{position:relative;z-index:1;width:100%;height:30px;margin:0;background:none;-webkit-appearance:none;appearance:none;}
+.fs-track::before{content:"";position:absolute;left:13px;right:13px;top:50%;height:2px;margin-top:-1px;background:#d8d9de;}
+.fs-track input::-webkit-slider-runnable-track{height:4px;background:transparent;}
+.fs-track input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-11px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.12),0 3px 8px rgba(0,0,0,.16);position:relative;z-index:2;}
+
+/* ── 导入通讯录：导入前的检查结果 ── */
+.imp-file{font-size:calc(13px * var(--fs));color:var(--txt2);padding:6px 22px 0;word-break:break-all;}
+.imp-group summary{list-style:none;cursor:pointer;}
+.imp-group summary::-webkit-details-marker{display:none;}
+.imp-group summary.set-row span:first-child::after{content:" ›";color:var(--txt2);}
+.imp-group[open] summary.set-row span:first-child::after{content:" ⌄";}
+.imp-list{list-style:none;padding:2px 18px 12px;font-size:calc(13px * var(--fs));color:var(--txt3);line-height:1.6;}
+.imp-list li{padding:3px 0;border-bottom:1px solid var(--bdr);}
+.imp-list li:last-child{border-bottom:none;}
+.imp-bad,.imp-bad li{color:var(--red);}
+.imp-warn{margin:14px 16px 0;padding:12px 16px;border-radius:14px;background:#fdecec;color:var(--red);font-size:calc(14px * var(--fs));line-height:1.6;}
+.imp-warns summary.sec-title{cursor:pointer;}
+.imp-go{display:flex;padding:20px 16px 0;}
+.imp-go .dialog-btn{padding:14px 0;font-size:calc(17px * var(--fs));}
+.dialog-text{font-size:calc(14px * var(--fs));color:var(--txt3);line-height:1.6;margin:-6px 0 16px;}
+
+/* ── 按部门 / 按单位找人 ── */
+#contacts-dir>.sec-title:first-child{padding-top:14px;}
+/* 部门目录：最多两列（屏幕再宽也不排三列，字调大放不下时一列），名字 + 人数；点一下进部门页。格子间 1px 的缝就是分隔线
+   每列至少占一半宽，所以永远不会排出三列 */
+.dept-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(calc(150px * var(--fs)),calc(50% - 1px)),1fr));gap:1px;background:var(--bdr);margin:0 16px;border-radius:18px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.03);}
+.dept-cell,.unit-row,.dept-card-hd,.chip,.sub-back{font-family:inherit;border:none;background:none;color:inherit;cursor:pointer;text-align:left;}
+.dept-cell{padding:14px 16px 14px 18px;display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:calc(15px * var(--fs));min-width:0;background:var(--card);}
+/* 部门数是单数时最后一格占满一行，不留空格子 */
+.dept-cell:last-child:nth-child(odd){grid-column:1/-1;}
+/* 名字永远一行（最长的「产业发展研究中心」两列也放得下），实在放不下才用省略号 */
+.dept-cell span:first-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.dept-cell .n{font-size:calc(12px * var(--fs));color:var(--txt2);font-variant-numeric:tabular-nums;flex-shrink:0;}
+.dept-cell:active{background:var(--fill);}
+.unit-row:active,.dept-card-hd:active{background:var(--fill);}
+/* 单位一行：名字 + 通话次数 + 人数 + › */
+.unit-row{width:100%;padding:14px 12px 14px 18px;display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;row-gap:4px;position:relative;font-size:calc(16px * var(--fs));}
+.unit-row::after{content:"";position:absolute;left:18px;right:0;bottom:0;height:1px;background:var(--bdr);}
+.unit-row:last-child::after{display:none;}
+.unit-name{flex:1 0 auto;white-space:nowrap;}
+.unit-row>.ic,.dept-open .ic{width:16px;height:16px;color:#c7c7cc;stroke-width:2.2;}
+/* 通话页搜到一个部门：部门名一行 + 全部座机 */
+.dept-card-hd{width:100%;padding:14px 12px 12px 18px;display:flex;align-items:baseline;gap:8px;position:relative;}
+.dept-card-hd::after{content:"";position:absolute;left:18px;right:0;bottom:0;height:1px;background:var(--bdr);}
+.dept-card-hd b{font-size:calc(18px * var(--fs));font-weight:600;white-space:nowrap;}
+.dept-card-hd>span{font-size:calc(13px * var(--fs));color:var(--txt2);white-space:nowrap;}
+.dept-card-hd .dept-open{margin-left:auto;color:var(--pri);font-size:calc(14px * var(--fs));display:flex;align-items:center;}
+.dept-card-hd .dept-open .ic{color:var(--pri);width:14px;height:14px;}
+/* 座机一行：右边分机大字，左边名字 + 小字长号 */
+.ext-card .contact-info{padding-right:0;}
+.ext-num{flex-shrink:0;text-align:right;line-height:1.1;}
+.ext-num small{display:block;font-size:calc(11px * var(--fs));color:var(--txt2);}
+.ext-num b{font-size:calc(22px * var(--fs));font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.5px;}
+.card-group>.ext-card:last-child::after{display:none;}
+/* 部门页 / 单位页 */
+.sub-hd{padding:52px 16px 0 8px;}
+.sub-back{display:flex;align-items:center;gap:2px;color:var(--pri);font-size:calc(17px * var(--fs));padding:6px 8px 6px 2px;}
+.sub-back .ic{width:22px;height:22px;stroke-width:2.2;transform:rotate(180deg);}
+.sub-title{padding:6px 22px 0;}
+.sub-title h2{font-size:calc(30px * var(--fs));font-weight:700;}
+.sub-title p{font-size:calc(13px * var(--fs));color:var(--txt2);margin-top:4px;}
+.sub-chips{display:flex;gap:8px;overflow-x:auto;padding:14px 16px 4px;scrollbar-width:none;flex-shrink:0;}
+.sub-chips:empty{display:none;}
+.sub-chips::-webkit-scrollbar{display:none;}
+.chip{padding:7px 14px;border-radius:18px;background:#fff;font-size:calc(14px * var(--fs));color:var(--txt3);white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.04);flex-shrink:0;}
+.chip.on{background:var(--pri);color:#fff;}
+.sub-body{padding-top:12px;padding-bottom:40px;}
+.sub-body .letter{color:var(--pri);font-weight:600;padding-top:14px;}
+.sub-body .letter:first-child{padding-top:2px;}
+/* 单位页右边的字母条 */
+.az{position:absolute;right:2px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;z-index:5;touch-action:none;}
+.az:empty{display:none;}
+.az span{font-size:calc(11px * var(--fs));font-weight:500;color:var(--pri);padding:0 6px;line-height:1.5;cursor:pointer;}
+.az span.dim{color:#c7c7cc;}
+.sub-sheet .contact-card{padding-right:24px;}
+
+/* ── 手机里打开了「减少动画」（无障碍设置）：去掉滑动、上浮这类位移，保留淡入淡出和变色，还看得出发生了什么 ── */
+@media (prefers-reduced-motion: reduce){
+  .page{transition:none;}
+  .sheet{transform:none;opacity:0;pointer-events:none;transition:opacity .2s;}
+  .sheet.show{opacity:1;pointer-events:auto;}
+  .dialog-box,.dialog-overlay.show .dialog-box,.action-sheet .dialog-box,.action-sheet.show .dialog-box{transform:none;transition:none;}
+  .tab-bar::after{transition:none;}
+  .btn-fav.pop .ic{animation:none;}
+  .hd-btn:active,.tile:active,.act-btn:active,.fab-btn:active,.pf-call:active{transform:none;}
+  .pressing.holding{transition:background .2s!important;}
+}
+
+/* 还没导入名单（2.11.0 起安装包不带名单）：通话页顶上、联系人页的提示卡片 */
+.roster-tip{background:var(--card);margin:4px 16px 12px;border-radius:18px;padding:20px 20px 18px;box-shadow:0 1px 2px rgba(0,0,0,.03);}
+.roster-tip[hidden]{display:none;}
+.roster-tip-t{font-size:calc(17px * var(--fs));font-weight:600;margin-bottom:6px;}
+.roster-tip-s{font-size:calc(14px * var(--fs));color:var(--txt2);line-height:1.5;margin-bottom:16px;}
+.roster-tip .dialog-btn{display:block;width:100%;padding:13px 0;font-size:calc(16px * var(--fs));}

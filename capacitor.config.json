@@ -1,0 +1,12 @@
+{
+  "appId": "com.contacts.zhonghe",
+  "appName": "口袋通讯录",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}

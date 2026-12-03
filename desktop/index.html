@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <!-- 360、QQ 等双核浏览器：用新内核（极速模式）打开，旧的 IE 内核跑不了 -->
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>口袋通讯录</title>
+  <!--
+    电脑网页版，只用来查号码。
+    开发时：在项目根目录运行 python -m http.server 8000，打开 http://localhost:8000/desktop/
+    发给同事的单个 html 由 scripts/make-web.js 生成：把下面引用的 css、js、数据全部塞进一个文件。
+  -->
+  <link rel="stylesheet" href="desktop.css">
+  <script>
+    // 动效开关：页面画出来之前先定好，关了的话一打开就不动。
+    // 没选过就跟着电脑系统的「减少动态效果」走；右上角「动效」开关选过一次就按选的来（存在这个浏览器里）
+    (function() {
+      var v = null;
+      try { v = localStorage.getItem("zhzxWeb.motion"); } catch (e) {}
+      var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (v === "off" || (v !== "on" && reduce)) document.documentElement.classList.add("no-motion");
+    })();
+  </script>
+</head>
+<body data-view="home">
+  <header class="top">
+    <div class="brand">
+      <img class="mark" src="../www/img/icons/blue.png" alt="">
+      <h1>口袋通讯录</h1>
+    </div>
+    <div class="tools">
+      <button id="motion-btn" class="btn" role="switch" aria-checked="true" title="电脑配置低、动起来卡的话，把动效关掉"><span class="lbl">动效</span><i class="mini-sw" aria-hidden="true"></i></button>
+      <button id="dept-btn" class="btn" title="按部门找"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="lbl">按部门找</span></button>
+      <button id="import-btn" class="btn" title="导入通讯录"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span class="lbl">导入通讯录</span></button>
+    </div>
+  </header>
+
+  <!-- 搜索框：首页时在中间偏上，一开始搜就平滑地升到上面 -->
+  <section class="hero">
+    <label class="search">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="text" placeholder="搜姓名、拼音首字母、部门、分机或手机号" autocomplete="off" spellcheck="false" autofocus>
+      <button id="q-clear" class="q-clear" hidden aria-label="清空">Esc</button>
+    </label>
+    <div id="history" class="history"></div>
+  </section>
+
+  <main id="view" class="view"></main>
+
+  <div id="toast" class="toast" hidden></div>
+  <div id="drop" class="drop" hidden><p>松开鼠标，导入这个 Excel</p></div>
+
+  <div id="old-browser" class="old-browser" hidden>
+    这个浏览器太旧，打不开通讯录。请用 Edge、Chrome 或 360 浏览器的「极速模式」打开这个文件。
+  </div>
+  <script>
+    // 旧的 IE 内核看不懂新写法，后面的程序都跑不起来，先给个提示
+    try { new Function("let a = () => 1"); } catch (e) { document.getElementById("old-browser").hidden = false; }
+  </script>
+
+  <script src="../www/data/pinyin-dict.js"></script>
+  <script src="../www/js/import-core.js"></script>
+  <script src="../www/js/vendor/xlsx.mini.min.js"></script>
+  <script src="desktop.js"></script>
+</body>
+</html>

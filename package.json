@@ -1,0 +1,20 @@
+{
+  "name": "contacts-app",
+  "version": "1.0.0",
+  "description": "离线通讯录：名单从 Excel 导入，只存在自己手机上",
+  "main": "index.js",
+  "scripts": {
+    "template": "node scripts/make-template.js",
+    "pinyin": "node scripts/make-pinyin-dict.js",
+    "web": "node scripts/make-web.js"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.3.4",
+    "@capacitor/cli": "^8.3.4",
+    "@capacitor/core": "^8.3.4",
+    "@capacitor/filesystem": "^8.1.2",
+    "@capacitor/haptics": "^8.0.2",
+    "pinyin": "^4.0.0",
+    "xlsx": "^0.18.5"
+  }
+}

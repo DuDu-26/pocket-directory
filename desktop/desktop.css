@@ -1,0 +1,317 @@
+/* 电脑网页版。沿用 App 的「系统原生 + 分组卡片」风格：浅灰底、白色圆角卡片，
+   蓝色只用在选中、焦点、常用星和标志上，其余都是灰阶。跟着电脑的深色模式变深。
+   首页像手机 App：大搜索框 + 搜索记录 + 常用磁贴 + 最近查过的人。 */
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --pri:#1f6feb;--pri-lt:#e8f0fe;--pri-dk:#1a5fcc;
+  --bg:#f2f3f6;--card:#fff;--card-hd:#fafbfc;
+  --ink:#1f2328;--txt2:#656d76;--txt3:#8c959f;--line:#eceef1;--fill:#f5f6f8;--fill2:#eef0f3;
+  --red:#d1242f;--warn-bg:#fff1f0;
+  --shadow:0 1px 2px rgba(20,30,50,.05),0 0 0 1px rgba(20,30,50,.04);
+  --shadow-up:0 8px 24px rgba(20,30,50,.10),0 0 0 1px rgba(20,30,50,.05);
+  --top:64px;
+  --col:880px;   /* 首页和搜索结果：搜索框、标题、卡片都用这一个宽度，左右边对齐 */
+  --wide:1240px; /* 按部门找、顶栏 */
+  --ease:cubic-bezier(.2,.8,.2,1);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --pri:#4c8dff;--pri-lt:rgba(76,141,255,.16);--pri-dk:#3a7bf0;
+    --bg:#121214;--card:#202023;--card-hd:#26262a;
+    --ink:#f2f2f7;--txt2:#a1a1aa;--txt3:#76767e;--line:#303034;--fill:#2c2c30;--fill2:#36363b;
+    --red:#ff6961;--warn-bg:rgba(255,105,97,.12);
+    --shadow:0 0 0 1px rgba(255,255,255,.05);
+    --shadow-up:0 10px 28px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.08);
+    color-scheme:dark;
+  }
+}
+html{font-size:15px;}
+body{font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+  color:var(--ink);background:var(--bg);line-height:1.5;-webkit-font-smoothing:antialiased;min-height:100vh;}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;}
+.ic.inline{width:15px;height:15px;vertical-align:-2px;color:var(--pri);}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px;}
+
+/* ── 顶栏 ── */
+.top{position:sticky;top:0;z-index:30;height:var(--top);display:flex;align-items:center;gap:16px;padding:0 max(28px,calc((100% - var(--col)) / 2));background:var(--bg);}
+/* 按部门找的页面更宽，顶栏也跟着放宽，左上角标志始终和下面的内容左边对齐 */
+body[data-view="dept"] .top{padding:0 max(28px,calc((100% - var(--wide)) / 2));}
+.brand{display:flex;align-items:center;gap:12px;}
+.mark{width:40px;height:40px;border-radius:11px;flex-shrink:0;object-fit:cover;background:#fff;
+  box-shadow:0 1px 2px rgba(0,0,0,.08),0 3px 10px rgba(31,111,235,.14),0 0 0 .5px rgba(0,0,0,.06);}
+.brand h1{font-size:20px;font-weight:700;line-height:1.25;letter-spacing:.06em;}
+.tools{margin-left:auto;display:flex;gap:8px;}
+.btn{height:36px;padding:0 15px;display:inline-flex;align-items:center;gap:7px;border-radius:18px;
+  background:var(--card);font-size:14px;white-space:nowrap;box-shadow:var(--shadow);transition:background .15s,transform .15s var(--ease);}
+.btn .ic{width:16px;height:16px;color:var(--txt2);}
+.btn:hover{background:var(--fill);}
+.btn:active{transform:scale(.96);}
+.btn.pri{background:var(--pri);color:#fff;box-shadow:none;}
+.btn.pri:hover{background:var(--pri-dk);}
+.btn[hidden]{display:none;}
+.btn.ghost{background:none;box-shadow:none;color:var(--txt2);}
+.btn.ghost:hover{background:var(--fill);color:var(--ink);}
+body[data-view="dept"] #dept-btn{background:var(--pri-lt);color:var(--pri);}
+/* 右上角「动效」开关：按钮里一个小拨动开关，开是蓝的 */
+.mini-sw{position:relative;display:inline-block;width:30px;height:18px;border-radius:9px;background:var(--pri);transition:background .15s;}
+.mini-sw::after{content:"";position:absolute;top:2px;left:14px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:left .15s var(--ease);}
+.no-motion .mini-sw{background:var(--txt3);}
+.no-motion .mini-sw::after{left:2px;}
+/* 动效关掉（.no-motion 写在 <html> 上）：所有动画、过渡一律不放，鼠标、键盘一按就到位，配置低的电脑也不卡 */
+.no-motion *,.no-motion *::before,.no-motion *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important;}
+body[data-view="dept"] #dept-btn .ic{color:var(--pri);}
+.link{color:var(--pri);font-size:12px;margin-left:4px;}
+.link:hover{text-decoration:underline;}
+
+/* ── 搜索框：首页时在中间偏上，开始搜索后升到上面贴着顶栏 ── */
+.hero{position:sticky;top:var(--top);z-index:20;padding:9vh 28px 22px;background:var(--bg);
+  transition:padding .3s var(--ease);}
+body:not([data-view="home"]) .hero{padding-top:4px;padding-bottom:14px;}
+.search{max-width:var(--col);margin:0 auto;height:56px;display:flex;align-items:center;gap:12px;padding:0 10px 0 20px;
+  background:var(--card);border-radius:28px;color:var(--txt3);box-shadow:var(--shadow-up);
+  transition:box-shadow .2s,height .3s var(--ease),max-width .3s var(--ease),margin .3s var(--ease);}
+/* 按部门找：搜索框和右边的部门卡片对齐（左边是 200px 的部门目录 + 24px 空隙） */
+body[data-view="dept"] .hero{padding-left:max(28px,calc((100% - var(--wide)) / 2));padding-right:max(28px,calc((100% - var(--wide)) / 2));}
+body[data-view="dept"] .search{max-width:none;margin-left:224px;}
+body:not([data-view="home"]) .search{height:48px;}
+.search:focus-within{box-shadow:0 0 0 3px var(--pri-lt),var(--shadow-up);color:var(--pri);}
+.search .ic{width:21px;height:21px;}
+.search input{flex:1;min-width:0;height:100%;border:none;background:none;outline:none;font:inherit;font-size:18px;color:var(--ink);}
+.search input::placeholder{color:var(--txt2);}
+.q-clear{font-size:12px;color:var(--txt2);padding:4px 10px;border-radius:12px;background:var(--fill);}
+.q-clear:hover{color:var(--ink);}
+
+/* 搜索记录：一排小圆角按钮 */
+.history{max-width:var(--col);margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:0 4px;
+  max-height:0;opacity:0;overflow:hidden;transition:max-height .3s var(--ease),opacity .3s,margin .3s;}
+.history.show{max-height:90px;opacity:1;margin-top:16px;}
+.hist-label{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--txt3);margin-right:2px;}
+.hist-label .ic{width:15px;height:15px;}
+.hist{padding:4px 13px;border-radius:15px;background:var(--card);font-size:13px;color:var(--txt2);box-shadow:var(--shadow);
+  transition:background .15s,color .15s,transform .15s var(--ease);}
+.hist:hover{color:var(--pri);}
+.hist-clear{font-size:12px;color:var(--txt3);margin-left:4px;}
+.hist-clear:hover{color:var(--ink);}
+
+/* ── 内容区 ── */
+.view{max-width:calc(var(--col) + 56px);margin:0 auto;padding:12px 28px 64px;}
+.view-dept{max-width:calc(var(--wide) + 56px);}
+.card{background:var(--card);border-radius:16px;box-shadow:var(--shadow);}
+
+/* 进场动画：带 --i 的东西按顺序一个个浮上来。只在换页面时放（desktop.js 的 paint），打字搜索时结果直接出现 */
+.view.in [style*="--i"]{animation:rise .42s var(--ease) both;animation-delay:calc(var(--i) * 28ms);}
+@keyframes rise{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+
+.sec-hd{display:flex;align-items:baseline;gap:10px;margin:0 4px 12px;}
+.sec-hd h2{font-size:19px;font-weight:700;}
+.sec-n{color:var(--txt3);font-size:13px;}
+.sec-note{margin-left:auto;color:var(--txt3);font-size:12px;}
+.sec-act{margin-left:auto;font-size:13px;color:var(--txt3);}
+.sec-act:hover{color:var(--ink);}
+.home-sec{margin-bottom:36px;}
+
+/* 常用磁贴 */
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;}
+.tile{position:relative;display:flex;flex-direction:column;background:var(--card);border-radius:18px;padding:16px 18px 14px;cursor:pointer;box-shadow:var(--shadow);
+  transition:transform .22s var(--ease),box-shadow .22s,opacity .22s;}
+.tile:hover{box-shadow:var(--shadow-up);}
+.tile:active{transform:scale(.98);}
+.tile.sel{box-shadow:0 0 0 2px var(--pri),var(--shadow-up);}
+.tile.leaving{opacity:0;transform:scale(.9);}
+.tile-nm{font-size:17px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:18px;}
+.tile-sub{font-size:12px;color:var(--txt2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tile-num{display:flex;align-items:center;gap:6px;margin-top:auto;padding-top:12px;height:46px;line-height:34px;font-size:16px;font-variant-numeric:tabular-nums;letter-spacing:.03em;color:var(--txt2);}
+.tile-num.ext{font-size:24px;font-weight:700;letter-spacing:.06em;color:var(--ink);}
+.tile-num.mob{font-size:20px;font-weight:700;letter-spacing:.02em;color:var(--ink);white-space:nowrap;}
+.tile-num .ic{width:15px;height:15px;color:var(--txt3);order:2;opacity:0;transition:opacity .15s;}
+.tile:hover .tile-num .ic{opacity:1;}
+.tile-x{position:absolute;top:10px;right:10px;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  color:var(--txt3);opacity:0;transition:opacity .15s,background .15s;}
+.tile-x .ic{width:14px;height:14px;}
+.tile:hover .tile-x{opacity:1;}
+.tile-x:hover{background:var(--fill);color:var(--ink);}
+.hint{padding:18px 20px;color:var(--txt2);font-size:14px;}
+
+/* 列表的一行：姓名、部门/单位、（时间）、号码、常用星 */
+.list{overflow:hidden;padding:4px 0;}
+.row{position:relative;display:flex;align-items:center;gap:14px;padding:0 10px 0 18px;min-height:46px;cursor:pointer;transition:background .15s;}
+.row + .row::before{content:"";position:absolute;left:18px;right:12px;top:0;border-top:1px solid var(--line);}
+.row:hover::before,.row:hover + .row::before,.row.sel::before,.row.sel + .row::before{border-color:transparent;}
+.row:hover{background:var(--fill);}
+.row.sel{background:var(--pri-lt);}
+.row:not([data-copy]){cursor:default;}
+.nm{width:7.5rem;flex-shrink:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sub{flex:1;min-width:0;font-size:13px;color:var(--txt2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.when{width:5.5em;flex-shrink:0;text-align:right;font-size:12px;color:var(--txt3);white-space:nowrap;}
+.num{display:inline-flex;align-items:center;gap:6px;font-size:15px;font-variant-numeric:tabular-nums;letter-spacing:.03em;
+  padding:3px 8px;border-radius:8px;white-space:nowrap;transition:background .15s,color .15s;}
+.num .ic{width:14px;height:14px;color:var(--txt3);opacity:0;transition:opacity .15s;}
+.row:hover .num .ic,.row.sel .num .ic{opacity:1;}
+.num:hover{background:var(--card);box-shadow:0 0 0 1px var(--line);}
+.num:hover .ic{color:var(--pri);}
+.num.ext{font-size:18px;font-weight:700;letter-spacing:.06em;}
+.num.mob{font-size:18px;font-weight:700;letter-spacing:.04em;}
+/* 列表里号码靠右对齐成一列（分机和手机号宽度不同） */
+.num{margin-left:auto;}
+.sub + .num,.when + .num{margin-left:0;}
+.list .num{min-width:11.5rem;justify-content:flex-end;}
+.list .num .ic{margin-right:auto;}
+.num.long{font-size:13px;color:var(--txt2);}
+.num.long span::before{content:"长号 ";font-size:11px;color:var(--txt3);letter-spacing:0;}
+.num.none{color:var(--txt3);cursor:default;}
+
+/* 常用星：平时藏着，鼠标移到这一行才出来；已经是常用的一直亮着 */
+.fav{width:30px;height:30px;flex-shrink:0;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--txt3);
+  opacity:0;transition:opacity .15s,color .15s,background .15s;}
+.fav .ic{width:17px;height:17px;}
+.row:hover .fav,.row.sel .fav,.fav.on,.fav:focus-visible{opacity:1;}
+.fav:hover{background:var(--card);color:var(--pri);}
+.fav.on{color:var(--pri);}
+.fav.on .ic{fill:currentColor;}
+.fav.pop .ic{animation:pop .32s var(--ease);}
+@keyframes pop{40%{transform:scale(1.15);}}
+
+/* 复制成功：这一行闪一下浅蓝 */
+.copied{animation:copied .7s ease-out;}
+.tile.copied{animation:copied-tile .7s ease-out;}
+@keyframes copied{0%,30%{background:var(--pri-lt);}100%{background:transparent;}}
+@keyframes copied-tile{0%,30%{box-shadow:0 0 0 2px var(--pri),var(--shadow-up);}100%{box-shadow:var(--shadow);}}
+
+/* 首页底下：按部门找（一整条蓝色）、按单位看（一样高的卡片，名字左边、人数右边） */
+.browse{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));grid-auto-rows:1fr;gap:10px;}
+.browse-card{display:flex;align-items:center;gap:12px;min-height:54px;padding:10px 16px;border-radius:14px;background:var(--card);
+  box-shadow:var(--shadow);text-align:left;transition:transform .22s var(--ease),box-shadow .22s;}
+.browse-card:hover{box-shadow:var(--shadow-up);}
+.browse-card:active{transform:scale(.98);}
+.browse-card.main{grid-column:1/-1;min-height:58px;padding:0 18px;background:var(--pri);color:#fff;box-shadow:0 4px 14px rgba(31,111,235,.22);}
+.browse-card.main .ic{width:20px;height:20px;}
+.browse-card.main .browse-s{color:rgba(255,255,255,.82);}
+.browse-card.main .go{margin-left:auto;opacity:.9;}
+.browse-t{font-size:15px;font-weight:600;line-height:1.35;}
+.browse-s{font-size:13px;color:var(--txt3);white-space:nowrap;}
+.co .browse-s{margin-left:auto;font-variant-numeric:tabular-nums;}
+
+/* 搜索结果 */
+.hits{margin-bottom:26px;}
+.more{display:block;width:100%;padding:11px 18px;text-align:left;color:var(--pri);font-size:14px;border-top:1px solid var(--line);}
+.more:hover{background:var(--fill);}
+.empty{padding:40px 26px;color:var(--txt2);}
+.empty p:first-child{font-size:17px;color:var(--ink);margin-bottom:6px;}
+.empty-tip{font-size:14px;}
+
+/* 按部门找：左边部门目录（贴在搜索框下面不动），右边按顺序一个部门一张卡片 */
+.dept-title{display:flex;align-items:center;gap:10px;margin:0 0 16px;}
+.dept-title h2{font-size:19px;font-weight:700;}
+.back{display:inline-flex;align-items:center;gap:2px;height:30px;padding:0 12px 0 6px;margin-left:-6px;border-radius:15px;font-size:14px;color:var(--pri);flex-shrink:0;}
+.back:hover{background:var(--pri-lt);}
+.dept-layout{display:grid;grid-template-columns:200px minmax(0,1fr);gap:24px;align-items:start;}
+.dept-nav{position:sticky;top:calc(var(--top) + 78px);max-height:calc(100vh - var(--top) - 96px);overflow-y:auto;
+  display:flex;flex-direction:column;gap:2px;padding:8px;background:var(--card);border-radius:16px;box-shadow:var(--shadow);scrollbar-width:thin;}
+.dept-nav button{display:flex;align-items:center;gap:8px;min-height:34px;padding:0 10px;border-radius:9px;text-align:left;font-size:14px;color:var(--txt2);
+  transition:background .15s,color .15s;}
+.dept-nav button span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.dept-nav .dn{font-size:12px;color:var(--txt3);font-variant-numeric:tabular-nums;}
+.dept-nav button:hover{background:var(--fill);color:var(--ink);}
+.dept-nav button.on{background:var(--pri-lt);color:var(--pri);font-weight:600;}
+.dept-nav button.on .dn{color:var(--pri);}
+.dept-list{display:flex;flex-direction:column;gap:16px;min-width:0;}
+.dept{padding:2px 8px 10px;scroll-margin-top:calc(var(--top) + 78px);}
+.card-hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:13px 18px 8px;}
+.dept .card-hd{padding:14px 10px 8px;}
+.card-hd h3{font-size:16px;font-weight:650;}
+.card-n{font-size:12px;color:var(--txt3);}
+/* 卡片里的人排成几列：每格「名字 … 分机 ☆」，同一列的分机上下对齐 */
+.dept-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));column-gap:28px;}
+.dept .row{min-height:42px;padding:0 4px 0 10px;gap:8px;border-radius:10px;}
+.dept .row::before{display:none;}
+.dept .nm{width:auto;flex:1;}
+.dept .num{padding:3px 6px;}
+.dept.flash{animation:flash 1.4s ease-out;}
+@keyframes flash{0%,35%{box-shadow:0 0 0 2px var(--pri);}100%{box-shadow:var(--shadow);}}
+
+/* ── 提示、拖放、导入弹窗 ── */
+.toast{position:fixed;left:50%;bottom:32px;z-index:60;max-width:80vw;padding:10px 18px;border-radius:12px;
+  background:rgba(31,35,40,.94);color:#fff;font-size:14px;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.2);
+  opacity:0;transform:translate(-50%,12px);transition:opacity .22s,transform .3s var(--ease);}
+.toast.show{opacity:1;transform:translate(-50%,0);}
+.toast[hidden]{display:none;}
+
+.drop{position:fixed;inset:12px;z-index:70;display:flex;align-items:center;justify-content:center;border-radius:20px;
+  background:rgba(232,240,254,.9);background:color-mix(in srgb,var(--bg) 88%,transparent);border:3px dashed var(--pri);pointer-events:none;}
+.drop[hidden]{display:none;}
+.drop p{font-size:20px;color:var(--pri);font-weight:600;}
+
+.modal{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(10,15,25,.38);padding:24px;
+  animation:fade .2s ease-out;}
+.modal-box{width:640px;max-width:100%;max-height:calc(100vh - 48px);display:flex;flex-direction:column;background:var(--card);border-radius:18px;
+  box-shadow:0 24px 60px rgba(0,0,0,.25);animation:zoom .28s var(--ease);}
+@keyframes fade{from{opacity:0;}}
+@keyframes zoom{from{opacity:0;transform:scale(.96) translateY(8px);}}
+.modal-hd{padding:20px 24px 12px;border-bottom:1px solid var(--line);}
+.modal-hd h2{font-size:18px;}
+.imp-file{font-size:13px;color:var(--txt2);word-break:break-all;}
+.modal-body{flex:1;overflow-y:auto;padding:8px 24px 16px;}
+.modal-body h3{font-size:14px;font-weight:600;margin:16px 0 6px;}
+.imp-note{font-size:14px;color:var(--txt2);}
+.imp-group{border-bottom:1px solid var(--line);}
+.imp-group summary{display:flex;justify-content:space-between;padding:8px 0;font-size:14px;cursor:pointer;list-style:none;}
+.imp-group summary::-webkit-details-marker{display:none;}
+.imp-group summary span:first-child::before{content:"▸";display:inline-block;width:1.2em;color:var(--txt3);transition:transform .15s;}
+.imp-group[open] summary span:first-child::before{transform:rotate(90deg);}
+.imp-warns{margin-top:12px;}
+.imp-n{color:var(--txt3);}
+.imp-list{list-style:none;font-size:13px;color:var(--txt2);padding:0 0 10px 1.2em;max-height:260px;overflow-y:auto;}
+.imp-list li{padding:2px 0;}
+.imp-bad,.imp-list.imp-bad{color:var(--red);}
+.imp-warn{margin-top:14px;padding:10px 12px;border-radius:8px;background:var(--warn-bg);color:var(--red);font-size:14px;}
+.modal-ft{display:flex;align-items:center;gap:10px;justify-content:flex-end;padding:14px 24px;border-top:1px solid var(--line);}
+.modal-ft .btn{box-shadow:0 0 0 1px var(--line);}
+.imp-tip{margin-right:auto;font-size:12px;color:var(--txt3);}
+
+.old-browser{position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;padding:40px;
+  background:#fff;color:#1f2328;font-size:18px;line-height:1.8;text-align:center;}
+.old-browser[hidden]{display:none;}
+
+/* 窗口不够宽：左边的部门目录变成上面一排可换行的小按钮 */
+@media (max-width:900px){
+  body[data-view="dept"] .search{margin-left:0;}
+  .dept-layout{grid-template-columns:minmax(0,1fr);gap:14px;}
+  .dept-nav{position:static;max-height:none;flex-direction:row;flex-wrap:wrap;gap:6px;padding:0;background:none;box-shadow:none;overflow:visible;}
+  .dept-nav button{min-height:30px;padding:0 12px;border-radius:15px;background:var(--card);box-shadow:var(--shadow);font-size:13px;}
+  .dept-nav button span:first-child{flex:none;}
+  .dept-nav .dn{display:none;}
+  .dept-nav button.on{font-weight:400;}
+}
+/* 窗口窄了（比如分屏）：部门/单位挪到名字下面一行，号码还是靠右对齐 */
+@media (max-width:760px){
+  .top,body[data-view="dept"] .top{padding:0 16px;}
+  .hero,body[data-view="dept"] .hero{padding-left:16px;padding-right:16px;}
+  .view{padding-left:16px;padding-right:16px;}
+  .list .row{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;column-gap:10px;row-gap:1px;align-content:center;padding-top:8px;padding-bottom:8px;}
+  .list .nm{width:auto;grid-column:1;grid-row:1;}
+  .list .sub{grid-column:1;grid-row:2;font-size:12px;}
+  .list .when{grid-column:2;grid-row:1/3;width:4.5em;}
+  .list .num{grid-column:3;grid-row:1/3;min-width:10.5rem;}
+  .list .fav{grid-column:4;grid-row:1/3;}
+  .browse{grid-template-columns:1fr 1fr;}
+}
+@media (max-width:560px){
+  .btn .lbl{display:none;}
+  .btn{padding:0 10px;}
+  .tiles{grid-template-columns:1fr 1fr;}
+  .browse{grid-template-columns:1fr;}
+  .browse-card.main .browse-s{display:none;}
+}
+/* 系统里关了动画（减少动画）：去掉上浮、放大、移动这类位移，保留淡入和变色，还看得出发生了什么 */
+@media (prefers-reduced-motion:reduce){
+  .view.in [style*="--i"]{animation:fade .2s ease-out both;animation-delay:0s;}
+  .hero,.search{transition:box-shadow .2s;}
+  .modal-box{animation:fade .2s ease-out;}
+  .fav.pop .ic{animation:none;}
+  .btn:active,.tile:active,.browse-card:active{transform:none;}
+  .tile.leaving{transform:none;}
+  .toast{transform:translate(-50%,0);}
+}
+.empty-act{margin-top:16px;}

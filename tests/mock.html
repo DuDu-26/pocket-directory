@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <!-- 让 App 里按需加载的 js/xxx.js（导入通讯录用到）能找到；下面的 ../www/… 也照样能用 -->
+  <base href="../www/">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>口袋通讯录（电脑测试）</title>
+  <link rel="stylesheet" href="../www/css/style.css">
+  <link rel="stylesheet" href="../www/css/dark.css">
+  <!--
+    在电脑浏览器里测试用，不会打包进 APK。
+    在项目根目录运行：python -m http.server 8000
+    然后打开 http://localhost:8000/tests/mock.html
+    加 ?seed=old 会先清空本地数据，再放入旧版本（2.1.3）格式的收藏和修改，用来测试数据迁移。
+    加 ?seed=year 会清空本地数据，换成假名单 + 一年的假通话，用来看统计页（截图不会带真实号码）。
+    加 ?seed=upgrade 假装是 2.10.0 升上来的手机（有收藏，但还没有名单），导入 docs/示例通讯录.xlsx 看收藏能不能对上。
+  -->
+  <script>
+    if (location.search.indexOf("seed=old") >= 0) {
+      localStorage.clear();
+      localStorage.setItem("favorites", JSON.stringify(["5", "c12", "p01080000001", "p13700001111"]));
+      localStorage.setItem("manualContacts", JSON.stringify([
+        { id: 3, name: "旧版改名", phone: "13800000000", group: "手动添加" },
+        { id: 10001, name: "手动小王", phone: "13600000000", group: "北京分公司" },
+        { id: -1, name: "陌生人改名", phone: "13912345678", group: "手动添加" }
+      ]));
+    }
+    // ?seed=upgrade：假装是 2.10.0 升上来的手机：有收藏、有改过的信息，但名单在旧安装包里，新版里没有
+    if (location.search.indexOf("seed=upgrade") >= 0) {
+      localStorage.clear();
+      localStorage.setItem("storageVersion", "3");
+      localStorage.setItem("favorites", JSON.stringify(["s1", "s3", "d2", "p13700001111"]));
+      localStorage.setItem("contactOverrides", JSON.stringify({ s2: { name: "改过的名字", phone: "13900001001" } }));
+    }
+    var now = Date.now();
+    var mockCalls = [
+      { number: "13800000001", name: null, type: 2, date: now - 60e3, duration: 30 },        // 内置通讯录（测试甲）
+      { number: "+86 138 0000 0001", name: null, type: 1, date: now - 3600e3, duration: 10 }, // 同一人，带 +86
+      { number: "01080000001", name: null, type: 3, date: now - 7200e3, duration: 0 },       // 座机带区号
+      { number: "13700001111", name: "系统里的名字", type: 1, date: now - 86400e3, duration: 5 }, // 陌生号码
+      { number: "86123456", name: null, type: 2, date: now - 2 * 86400e3, duration: 5 }      // 86 开头的座机
+    ];
+    // ?seed=year：用假名单（2491 个假员工）+ 一年的假通话，测试统计页、截效果图（不会出现真实姓名和号码）
+    if (location.search.indexOf("seed=year") >= 0) (function() {
+      var r = 11; function rnd() { r = (r * 9301 + 49297) % 233280; return r / 233280; }
+      function pick(a) { return a[Math.floor(rnd() * a.length)]; }
+      var SN = "王李张刘陈杨黄赵吴周徐孙马朱胡郭何高林罗郑梁谢宋唐许韩冯邓曹彭曾萧田董袁潘蒋蔡余杜叶程苏魏吕丁任沈姚卢姜崔钟谭陆汪范金石廖贾夏韦付方白邹孟熊秦邱江尹薛闫段雷侯龙史陶黎贺顾毛郝龚邵万钱严覃武戴莫孔向汤";
+      var GN = "建国秀英子涵文静国庆思远海燕志强浩然美玲卫东雪华静晓明丽娟伟芳敏军磊洋勇艳杰涛超明霞平刚桂兰玉梅俊峰欣怡宇轩梓萱博文雅琴";
+      var CO = [["本部", 375], ["工程事业部", 519], ["北京分公司", 379], ["天津分公司", 396], ["上海分公司", 398], ["广州分公司", 213], ["其他", 211]];
+      var people = [], used = {};
+      CO.forEach(function(c) {
+        for (var i = 0; i < c[1]; i++) {
+          var nm; do { nm = pick(SN) + pick(GN) + (rnd() < .6 ? pick(GN) : ""); } while (used[nm]);
+          used[nm] = 1;
+          people.push({ id: people.length, name: nm, company: c[0], phone: "1380000" + String(10000 + people.length).slice(1), pinyin: "", pinyinInitials: "" });
+        }
+      });
+      localStorage.clear();
+      // 假座机：几个部门，分机 7xxx，长号 8888xxxx
+      var land = {}, lid = 0;
+      ["公司领导", "办公室", "财务部", "人力资源部", "技术部", "市场部", "项目管理部", "安全质量部"].forEach(function(dp, d) {
+        land[dp] = [];
+        for (var i = 0; i < 3 + (d % 3) * 2; i++) {
+          var ext = String(7000 + d * 20 + i);
+          land[dp].push({ id: lid++, name: pick(SN) + pick(GN), short: ext, long: "8888" + ext, pinyin: "", pinyinInitials: "" });
+        }
+      });
+      localStorage.setItem("importedData", JSON.stringify({ time: Date.now(), file: "假名单.xlsx", contacts: people, landlines: land, units: CO.map(function(c) { return c[0]; }) }));
+      // 常联系的人（权重越大打得越多）；后几个从某天起再没联系（测“好久没联系”），再加几个最近才认识的
+      var regs = [];
+      for (var k = 0; k < 60; k++) regs.push({ p: people[Math.floor(rnd() * people.length)], w: k < 8 ? 9 - k : k < 25 ? 2 : 1,
+        out: rnd(), stop: k >= 25 && k < 32 ? Date.now() - (62 + k * 9) * 86400e3 : 0, from: k >= 54 ? Date.now() - (k - 50) * 4 * 86400e3 : 0 });
+      regs[0].out = .2; regs[1].out = .85; regs[2].out = .5;
+      // 常用：打得最多的几个人 + 一部座机
+      localStorage.setItem("favorites", JSON.stringify(regs.slice(0, 5).map(function(g) { return "s" + (g.p.id + 1); }).concat(["d3"])));
+      var tot = regs.reduce(function(a, b) { return a + b.w; }, 0);
+      var today = new Date(); today.setHours(0, 0, 0, 0);
+      mockCalls = [];
+      for (var d = 380; d >= 0; d--) {
+        var day = new Date(today.getTime() - d * 86400e3), wd = day.getDay(), mo = day.getMonth(), dt = day.getDate();
+        var busy = (mo === 6 && dt > 14) || (mo === 8 && dt > 18) ? 2 : 1;
+        var n = wd === 0 || wd === 6 ? (rnd() < .4 ? 1 : 0) : (mo === 9 && dt <= 8) ? (rnd() < .2 ? 1 : 0) : Math.floor(rnd() * 5 * busy + 1);
+        for (var j = 0; j < n; j++) {
+          var h = wd === 0 || wd === 6 ? 10 + Math.floor(rnd() * 10) : pick([8, 9, 9, 10, 10, 10, 11, 11, 12, 14, 14, 15, 15, 16, 16, 17, 18, 19, 20]);
+          if (wd === 1 && rnd() < .3) h = 10;
+          var t = day.getTime() + h * 3600e3 + Math.floor(rnd() * 3600e3);
+          if (t > Date.now()) continue;
+          var x = rnd() * tot, g = regs[0];
+          for (var q = 0; q < regs.length; q++) { x -= regs[q].w; if (x <= 0) { g = regs[q]; break; } }
+          if ((g.stop && t > g.stop) || (g.from && t < g.from)) continue;
+          var stranger = rnd() < .12;
+          var outgoing = rnd() < (stranger ? .2 : g.out);
+          var type = outgoing ? 2 : rnd() < .1 ? 3 : 1;
+          var sec = type === 3 ? 0 : rnd() < .08 ? 0 : rnd() < .45 ? 10 + Math.floor(rnd() * 50) : rnd() < .75 ? 60 + Math.floor(rnd() * 240) : 300 + Math.floor(rnd() * 2400);
+          mockCalls.push({ number: stranger ? "1770000" + String(1000 + Math.floor(rnd() * 40)) : g.p.phone, name: null, type: type, date: t, duration: sec });
+        }
+      }
+    })();
+    window.Capacitor = { Plugins: { CallLog: {
+      getCallLog: function() { return Promise.resolve({ calls: mockCalls }); },
+      directCall: function(o) { console.log("directCall", o.number); window.lastCall = o.number; return Promise.resolve({ ok: true }); },
+      showKeyboard: function() { return Promise.resolve({ ok: true }); },
+      openNewContact: function(o) { console.log("openNewContact", o); return Promise.resolve({ ok: true }); },
+      addListener: function(ev, fn) { window.mockResume = fn; return Promise.resolve({ remove: function(){} }); }
+    }, Appearance: {
+      // 假的外观插件：?dark 假装手机是深色；换图标只记在 window.mockIcon
+      isSystemDark: function() { return Promise.resolve({ dark: location.search.indexOf("dark") >= 0 }); },
+      setDark: function() { return Promise.resolve(); },
+      getIcon: function() { return Promise.resolve({ name: window.mockIcon || "green" }); },
+      setIcon: function(o) { window.mockIcon = o.name; return Promise.resolve(); },
+      addListener: function() { return Promise.resolve({ remove: function(){} }); }
+    } } };
+  </script>
+  <script src="../www/js/theme.js"></script>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="toast" class="hidden"></div>
+  <script>
+    // 复用 www/index.html 的页面结构
+    var xhr = new XMLHttpRequest();
+    xhr.open("GET", "../www/index.html", false);
+    xhr.send();
+    var doc = new DOMParser().parseFromString(xhr.responseText, "text/html");
+    document.getElementById("app").innerHTML = doc.getElementById("app").innerHTML;
+  </script>
+  <script src="../www/data/pinyin-dict.js"></script>
+  <script src="../www/js/app.js"></script>
+  <script src="../www/js/stats.js"></script>
+</body>
+</html>
