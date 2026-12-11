@@ -1,7 +1,7 @@
 (function() {
   "use strict";
 
-  var APP_VERSION = "2.11.1";
+  var APP_VERSION = "2.12.0";
   var MAX_RESULTS = 100;
   var TILE_LIMIT = 8;     // 通话页常用磁贴默认最多显示几个，多了点“显示全部”  // 搜索时最多渲染的卡片数，避免输入一个字就渲染上千张
   var NO_UNIT = "未填单位";   // Excel 里单位空着的人
@@ -143,7 +143,10 @@
     });
     pages[idx].classList.add("active");
     tabs.forEach(function(t) { t.classList.toggle("active", +t.dataset.tab === idx); });
-    $("#bottom-nav").dataset.page = idx;
+    var nav = $("#bottom-nav");
+    nav.dataset.page = idx;
+    // 换页的那一下，选中块变成透明镜片滑过去，0.3 秒后变回来（style.css「液态玻璃」）
+    window.Theme.lensOn(nav, nav.querySelector(".tab-lens"));
     curPage = idx;
     onPageEnter(idx);
   }
