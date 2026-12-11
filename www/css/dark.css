@@ -85,3 +85,15 @@
 :root[data-theme="dark"] .chip.on{background:var(--pri);}
 :root[data-theme="dark"] .unit-row>.ic,
 :root[data-theme="dark"] .az span.dim{color:#4a4a4f;}
+
+/* 液态玻璃（2.12.0）的深色：白块换成深灰块，镜片的反光弱一点 */
+:root[data-theme="dark"] .glass-seg button.on{background:none;}
+:root[data-theme="dark"] .seg-pill{background:#3a3a3e;box-shadow:none;}
+:root[data-theme="dark"] .glass-seg.moving .seg-lens{background:rgba(255,255,255,.06);
+  box-shadow:inset 1px 1px 0 rgba(255,255,255,.4),inset -1px -1px 0 rgba(255,255,255,.18),inset 0 0 6px rgba(255,255,255,.1),0 4px 12px rgba(0,0,0,.4);}
+:root[data-theme="dark"] .tab-lens{background:rgba(255,255,255,.04);
+  box-shadow:inset 1px 1px 0 rgba(255,255,255,.45),inset -1px -1px 0 rgba(255,255,255,.2),inset 0 0 8px rgba(255,255,255,.1),0 4px 14px rgba(0,0,0,.4);}
+:root[data-theme="dark"] .switch:active i::after{background:rgba(255,255,255,.35);}
+:root[data-theme="dark"] .fs-track input:active::-webkit-slider-thumb{background:rgba(255,255,255,.25);}
+:root[data-theme="dark"] .fab-btn{background:rgba(59,139,255,.82);box-shadow:0 4px 14px rgba(0,0,0,.5),inset 1px 1px 0 rgba(255,255,255,.4),inset -1px -1px 0 rgba(255,255,255,.12);}
+:root[data-theme="dark"] #toast{background:rgba(64,64,68,.72);}

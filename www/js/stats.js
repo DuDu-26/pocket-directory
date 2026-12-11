@@ -66,7 +66,13 @@
       box = el;
       box.addEventListener("click", function(e) {
         var b = e.target.closest("[data-range]");
-        if (b) { range = +b.dataset.range; render(); return; }
+        if (b) {
+          var from = rangeIndex(range);
+          range = +b.dataset.range;
+          render();
+          window.Theme.moveLens(box.querySelector(".glass-seg"), rangeIndex(range), from);
+          return;
+        }
         if (e.target.closest("[data-resync]")) sync(true);
         var d = e.target.closest("[data-dial]");
         if (d) app().call(d.dataset.dial);
@@ -430,12 +436,15 @@
       '<div class="y-lines">' + lines.join("<br>") + '</div></div>';
   }
 
+  var RANGES = [[7, "近 7 天"], [30, "近 30 天"], [0, "全部"]];
+  function rangeIndex(r) { return RANGES.findIndex(function(o) { return o[0] === r; }); }
+
   function render() {
     if (!box) return;
     var A = app();
-    var seg = '<div class="seg">' + [[7, "近 7 天"], [30, "近 30 天"], [0, "全部"]].map(function(o) {
+    var seg = window.Theme.segHTML("seg", RANGES.map(function(o) {
       return '<button data-range="' + o[0] + '"' + (range === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>';
-    }).join("") + '</div>';
+    }), rangeIndex(range));
 
     if (!calls.length) {
       var msg = syncing ? "正在读取手机里的全部通话记录…" : plugin() ? "暂无通话记录" : "通话记录需要在安卓手机上使用";
