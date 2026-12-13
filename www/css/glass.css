@@ -1,0 +1,58 @@
+/* ── 液态玻璃外观层（2.12.0，参考 liquidglass.onemorethink.dev 的思路） ──
+   这一层「只管好不好看」，和功能完全分开：
+   - 只有这一个文件，index.html 里多一行 <link>。删掉那一行，App 就和 2.11.1 一模一样。
+   - 不改任何 JS、不加任何元素、不挡在字和图标上面，点击、滑动、换页都还是原来的代码在管。
+   - 玻璃只用在能点的小控件上：底部导航、选择器、开关、新建按钮、小提示。名单列表和卡片不动。 */
+
+/* 1. 底部导航：换页时选中块滑过去的那一下，稍微鼓起来、变得更通透（像一块玻璃），到位后恢复。
+   做法：每页用一个名字不同但内容一样的动画，页码一变，动画就重新放一次。不用 SVG 滤镜，不拖慢换页。 */
+@keyframes glass-swell-0{0%,100%{scale:1}40%{scale:1.07 1.14;background:rgba(255,255,255,.18)}}
+@keyframes glass-swell-1{0%,100%{scale:1}40%{scale:1.07 1.14;background:rgba(255,255,255,.18)}}
+@keyframes glass-swell-2{0%,100%{scale:1}40%{scale:1.07 1.14;background:rgba(255,255,255,.18)}}
+.tab-bar::after{animation:glass-swell-0 .32s var(--ease-out);}
+.tab-bar[data-page="1"]::after{animation-name:glass-swell-1;}
+.tab-bar[data-page="2"]::after{animation-name:glass-swell-2;}
+
+/* 2. 选择器（统计页「近 7 天 / 近 30 天 / 全部」、设置页「外观」）：
+   白色选中块改成一块独立的白片垫在字下面，设置页切换时滑过去；统计页每次点都会重画，白片直接出现在新位置（和原来一样）。
+   用到 :has()，老手机不认识的话整段跳过，还是原来的样子。 */
+@supports selector(:has(a)){
+  .seg,.theme-seg{position:relative;isolation:isolate;}
+  .seg button,.theme-seg button{position:relative;z-index:1;}
+  :root .seg:has(button.on) button.on,:root .theme-seg:has(button.on) button.on{background:none;box-shadow:none;}
+  .seg::before,.theme-seg::before{content:"";position:absolute;top:2px;bottom:2px;left:2px;width:calc((100% - 4px) / 3);
+    border-radius:8px;background:#fff;pointer-events:none;
+    box-shadow:0 1px 3px rgba(0,0,0,.08),inset 1px 1px 0 #fff,inset -1px -1px 0 rgba(255,255,255,.7);
+    transition:transform .3s var(--ease-out);}
+  .seg:has(> button.on:nth-child(2))::before,.theme-seg:has(> button.on:nth-child(2))::before{transform:translateX(100%);}
+  .seg:has(> button.on:nth-child(3))::before,.theme-seg:has(> button.on:nth-child(3))::before{transform:translateX(200%);}
+  :root[data-theme="dark"] .seg::before,:root[data-theme="dark"] .theme-seg::before{background:#3a3a3e;box-shadow:inset 1px 1px 0 rgba(255,255,255,.12);}
+}
+
+/* 3. 开关：手指按住时，白色圆钮拉宽、变成半透明玻璃；松手变回白色（只改样子，开关还是原来的开关） */
+.switch i::after{transition:transform .2s var(--ease-out),width .2s var(--ease-out),background .2s,box-shadow .2s;}
+.switch:active i::after{width:34px;background:rgba(255,255,255,.6);
+  box-shadow:inset 1px 1px 0 #fff,inset -1px -1px 0 rgba(255,255,255,.7),0 2px 6px rgba(0,0,0,.18);}
+.switch:active input:checked+i::after{transform:translateX(12px);}
+:root[data-theme="dark"] .switch:active i::after{background:rgba(255,255,255,.4);}
+
+/* 4. 新建联系人按钮：和底部导航同一种玻璃（蓝色玻璃 + 上沿一道反光），名单从它后面滚过去时隐约透出来 */
+.fab-btn{background:rgba(31,111,235,.86);
+  -webkit-backdrop-filter:blur(6px) saturate(170%);backdrop-filter:blur(6px) saturate(170%);
+  box-shadow:0 6px 16px rgba(31,111,235,.24),inset 1px 1px 0 rgba(255,255,255,.55),inset -1px -1px 0 rgba(255,255,255,.18);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.2) 0%,rgba(255,255,255,0) 45%);}
+:root[data-theme="dark"] .fab-btn{background-color:rgba(59,139,255,.82);box-shadow:0 4px 14px rgba(0,0,0,.5),inset 1px 1px 0 rgba(255,255,255,.4),inset -1px -1px 0 rgba(255,255,255,.12);}
+
+/* 5. 底部小提示（「已添加到常用」之类）：从黑色块换成玻璃胶囊 */
+#toast{background:rgba(28,28,30,.72);
+  -webkit-backdrop-filter:blur(12px) saturate(170%);backdrop-filter:blur(12px) saturate(170%);
+  box-shadow:0 8px 24px rgba(0,0,0,.16),inset 1px 1px 0 rgba(255,255,255,.22),inset -1px -1px 0 rgba(255,255,255,.08);}
+:root[data-theme="dark"] #toast{background:rgba(64,64,68,.72);}
+
+/* 手机打开「减少动画」：不鼓起、不滑，直接到位 */
+@media (prefers-reduced-motion: reduce){
+  .tab-bar::after,.tab-bar[data-page="1"]::after,.tab-bar[data-page="2"]::after{animation:none;}
+  .seg::before,.theme-seg::before{transition:none;}
+  .switch:active i::after{width:26px;}
+  .switch:active input:checked+i::after{transform:translateX(20px);}
+}

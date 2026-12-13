@@ -143,10 +143,7 @@
     });
     pages[idx].classList.add("active");
     tabs.forEach(function(t) { t.classList.toggle("active", +t.dataset.tab === idx); });
-    var nav = $("#bottom-nav");
-    nav.dataset.page = idx;
-    // 换页的那一下，选中块变成透明镜片滑过去，0.3 秒后变回来（style.css「液态玻璃」）
-    window.Theme.lensOn(nav, nav.querySelector(".tab-lens"));
+    $("#bottom-nav").dataset.page = idx;
     curPage = idx;
     onPageEnter(idx);
   }

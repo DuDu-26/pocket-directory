@@ -6,6 +6,8 @@
   <title>口袋通讯录</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/dark.css">
+  <!-- 液态玻璃外观层（2.12.0）：只管好看、不碰功能，删掉这一行就回到 2.11.1 的样子 -->
+  <link rel="stylesheet" href="css/glass.css">
   <!-- 先定浅色还是深色，免得打开时闪一下白 -->
   <script src="js/theme.js"></script>
 </head>
@@ -89,8 +91,6 @@
       <button class="tab" data-tab="2" aria-label="统计">
         <svg viewBox="0 0 24 24"><rect x="3" y="12" width="4.5" height="9" rx="1.5"/><rect x="9.75" y="4" width="4.5" height="17" rx="1.5"/><rect x="16.5" y="8.5" width="4.5" height="12.5" rx="1.5"/></svg>
       </button>
-      <!-- 换页时滑过去的那块透明「镜片」，平时看不见（2.12.0） -->
-      <span class="tab-lens" aria-hidden="true"></span>
     </nav>
   </div>
 
