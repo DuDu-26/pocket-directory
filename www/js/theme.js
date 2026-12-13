@@ -49,12 +49,12 @@
     apply(savedTheme());
   });
 
-  // ── 液态玻璃选择器（2.12.0）：几个按钮并排，选中的白块换位置时变成透明镜片滑过去 ──
+  // ── 液态玻璃选择器（2.12.0）：几个按钮并排，选中的白块换位置时滑过去，滑的那一下变成玻璃 ──
   // segHTML 拼出选择器（cls 是原来的样式名，buttons 是按钮数组，i 是选中第几个）；
-  // moveLens 把选中块挪到第 i 个，挪的那 0.3 秒里加 .moving 显示镜片，停下就去掉（平时不额外计算）。
+  // moveLens 把选中块挪到第 i 个，挪的那 0.3 秒里加 .moving 变成玻璃，停下就去掉（平时不额外计算）。
   function segHTML(cls, buttons, i) {
     return '<div class="' + cls + ' glass-seg" style="--n:' + buttons.length + ';--i:' + Math.max(0, i) + '">' +
-      '<span class="seg-pill"></span>' + buttons.join('') + '<span class="seg-lens"></span></div>';
+      '<span class="seg-pill"></span>' + buttons.join('') + '</div>';
   }
   function moveLens(seg, i, from) {
     if (!seg) return;
